@@ -1,96 +1,184 @@
-# Contrat JSON des QCM
+# Contrat JSON officiel des séries FastQcm
 
-## 1. Objectif et statut
+- Version du format : **1**
+- Encodage : UTF-8
+- Contenu : JSON strict, texte brut uniquement
+- Schéma machine : [../schemas/qcm-series.v1.schema.json](../schemas/qcm-series.v1.schema.json)
+- Statut : **contrat canonique v1**
 
-JSON est le seul format officiel d'import/export des séries. Ce document fixe les exigences du contrat ; le JSON Schema versionné et ses fixtures canoniques restent à produire après arbitrage des points ouverts.
+Ce contrat est utilisé pour l'import/export d'une série. Il ne contient ni données de compte, ni tentatives, ni progression, ni XP, ni statistiques personnelles.
 
-## 2. Principes
+## 1. Structure canonique
 
-- UTF-8 et JSON strict.
-- Texte brut uniquement dans les contenus.
-- Pas de HTML, Markdown ou WYSIWYG.
-- Version de schéma obligatoire.
-- Identifiant unique de série.
-- Validation stricte via Zod.
-- Migration des anciennes versions prises en charge.
-- Aucune correction automatique.
-- Taille maximale : 10 Mo.
+Le document racine contient :
+- `schema_version` : entier égal à `1`.
+- `series_id` : UUID stable de la série exportée.
+- `exported_at` : date ISO 8601 UTC de génération.
+- `series` : métadonnées, paramètres et questions.
 
-## 3. Structure logique
+Exemple complet :
 
-Le document contient une version de schéma, un identifiant stable de série, titre, description, difficulté, paramètres, métadonnées exportables et questions.
+```json
+{
+  "schema_version": 1,
+  "series_id": "d6f09f9d-cd89-4d3b-8b2f-4d1f87b2c8a1",
+  "exported_at": "2026-12-19T12:00:00.000Z",
+  "series": {
+    "title": "Les réseaux IP",
+    "description": "Notions fondamentales IPv4.",
+    "difficulty": "easy",
+    "settings": {
+      "question_order": "shuffled",
+      "answer_order": "shuffled",
+      "timer": {
+        "mode": "per_question",
+        "seconds": 30
+      },
+      "show_explanations": true,
+      "pass_threshold": 70,
+      "category_selection_mode": "free"
+    },
+    "categories": [
+      { "id": "c0f1b1b8-3f5b-4c7e-9c2a-0f7a5a9c1e11", "name": "Adressage" }
+    ],
+    "questions": [
+      {
+        "id": "fd65b6ad-7d82-4bb5-b12f-2ac0f66a2c01",
+        "type": "single_choice",
+        "text": "Combien de bits contient une adresse IPv4 ?",
+        "answers": [
+          { "id": "7ef0b3e1-9c56-4d76-a2a5-04b4b1e3d001", "text": "32", "is_correct": true },
+          { "id": "7ef0b3e1-9c56-4d76-a2a5-04b4b1e3d002", "text": "64", "is_correct": false }
+        ],
+        "explanation": "Une adresse IPv4 est codée sur 32 bits.",
+        "category_ids": ["c0f1b1b8-3f5b-4c7e-9c2a-0f7a5a9c1e11"],
+        "is_difficult": false,
+        "scoring": {
+          "points": 1,
+          "penalty_per_wrong_selection": 0
+        }
+      }
+    ]
+  }
+}
+```
 
-Chaque question contient identifiant, type, texte, réponses, références des bonnes réponses, explication facultative, catégories facultatives multiples, indicateur question difficile et paramètres de barème.
+## 2. Types et règles des questions
 
-Chaque réponse possède un identifiant stable et un texte. Les positions doivent être déterministes si l'ordre est conservé.
+Valeurs autorisées :
+- `single_choice` : une seule réponse correcte exactement.
+- `multiple_choice` : au moins une réponse correcte et au moins une réponse incorrecte.
+- `true_false` : exactement deux réponses dans cet ordre : `Vrai`, puis `Faux`; une seule est correcte.
 
-## 4. Limites
+Chaque question possède 2 à 8 réponses. Texte question : 1 à 2 000 caractères ; réponse : 1 à 1 000 caractères ; explication facultative : maximum 5 000 caractères.
+
+Les identifiants de série, question, réponse et catégorie sont des UUID. Ils restent stables lors d'un export/import fidèle. Lors d'un import comme copie, l'application génère de nouveaux UUID pour toutes les entités importées et remappe les références.
+
+Les catégories sont facultatives, multiples et définies dans la série. `category_ids` ne peut référencer qu'une catégorie présente dans `series.categories`. Une question peut ne référencer aucune catégorie.
+
+## 3. Paramètres de série
+
+- `difficulty` : `easy`, `medium`, `hard`.
+- `question_order` et `answer_order` : `fixed` ou `shuffled`.
+- `timer.mode` : `none`, `per_question`, `whole_series`.
+- `timer.seconds` : absent si `none`, obligatoire sinon ; entier de 1 à 86 400 secondes.
+- `show_explanations` : booléen.
+- `pass_threshold` : pourcentage de 0 à 100.
+- `category_selection_mode` : `free`, `configured`, `balanced`.
+
+Les réglages temporaires d'une partie (nombre de questions, filtres, durée temporaire) ne modifient pas ce contrat ni les paramètres persistants de la série. Les paramètres de répartition par catégorie sont propres à une session et ne sont donc pas exportés dans la version 1.
+
+## 4. Barème normatif v1
+
+Chaque question possède :
+- `points` : points attribués, nombre strictement positif, défaut 1.
+- `penalty_per_wrong_selection` : pénalité par réponse incorrecte sélectionnée, nombre positif ou nul, défaut 0.
+
+Pour une question à réponse unique ou Vrai/Faux :
+- réponse correcte : `points` ;
+- réponse incorrecte ou non répondue : 0.
+
+Pour une question à réponses multiples :
+- soit `C` l'ensemble des bonnes réponses et `S` l'ensemble des réponses sélectionnées ;
+- `correct_selected = |C ∩ S|` ;
+- `wrong_selected = |S \ C|` ;
+- `raw = points × (correct_selected / |C|) − penalty_per_wrong_selection × wrong_selected` ;
+- score attribué à la question : `max(0, raw)`.
+
+Une réponse multiple non répondue vaut 0. Le score n'est jamais négatif à l'échelle d'une question. Le score total est la somme des scores des questions ; le pourcentage est `score_total / score_maximal × 100`, arrondi à deux décimales pour affichage. Le score maximal correspond à la somme des `points` de toutes les questions sélectionnées pour la tentative. Le seuil de réussite est atteint lorsque le pourcentage non arrondi est supérieur ou égal à `pass_threshold`.
+
+Les règles de calcul sont implémentées dans le moteur métier indépendant de React et couvertes par des tests unitaires et property-based.
+
+## 5. Limites normatives
 
 | Élément | Limite |
 |---|---:|
-| Fichier | 10 Mo |
-| Questions/série | 250 |
-| Réponses/question | 2 à 8 |
+| Fichier | 10 Mo maximum |
+| Questions par série | 1 à 250 pour une série jouable |
+| Réponses par question | 2 à 8 |
 | Texte question | 2 000 caractères |
 | Texte réponse | 1 000 caractères |
 | Explication | 5 000 caractères |
+| Titre | 120 caractères |
+| Description | 2 000 caractères |
+| Nom catégorie | 60 caractères |
 
-## 5. Types
+Le Builder peut conserver un brouillon incomplet. Ces contraintes s'appliquent au contrat d'échange et à la validation d'une série jouable.
 
-- Réponse unique : exactement une bonne réponse.
-- Réponses multiples : une ou plusieurs bonnes réponses ; correction partielle à spécifier.
-- Vrai/Faux : représentation canonique à arbitrer (réponses explicites ou booléen).
+## 6. Propriétés inconnues et validation
 
-Aucun type supplémentaire ne doit être accepté sans évolution versionnée.
+Le JSON Schema v1 utilise `additionalProperties: false` à chaque niveau. Une propriété inconnue entraîne une erreur de validation ; elle n'est jamais ignorée silencieusement.
 
-## 6. Paramètres
+L'import suit cet ordre :
+1. Vérifier extension, taille maximale et encodage UTF-8.
+2. Parser comme JSON sans exécuter de contenu.
+3. Lire `schema_version`.
+4. Refuser les versions futures ou inconnues.
+5. Valider avec le schéma exact de la version source.
+6. Migrer de façon déterministe vers la version courante si nécessaire.
+7. Valider le résultat avec le schéma courant et les invariants métier.
+8. Détecter les doublons.
+9. Afficher une prévisualisation et un rapport.
+10. Enregistrer uniquement après confirmation explicite.
 
-Le contrat doit représenter difficulté globale, mélange et ordre des questions, ordre des réponses, chrono activé, type par question ou total, durée, explications, seuil, catégories et règles de répartition, barème et pénalités.
-
-Les réglages temporaires d'une partie ne modifient pas les paramètres persistants de la série.
+Aucune correction automatique. Une erreur bloquante empêche l'import. Les avertissements n'altèrent pas les données.
 
 ## 7. Doublons
 
-À l'import :
-- même identifiant et même contenu : doublon exact ;
-- même identifiant et contenu différent : conflit de contenu ;
-- identifiant différent et contenu similaire : doublon potentiel.
+- Même `series_id` et contenu canonique identique : doublon exact.
+- Même `series_id` et contenu différent : conflit d'identité ; choix explicite ignorer, remplacer ou importer comme copie.
+- Identifiant différent et contenu identique/similaire : doublon potentiel, présenté à l'utilisateur sans fusion automatique.
 
-Choix : ignorer, remplacer ou importer comme copie indépendante. La copie reçoit un nouvel identifiant. La canonicalisation pour comparer les contenus doit être spécifiée et testée.
+La comparaison de contenu ignore uniquement `exported_at` et les différences d'espacement JSON. Les textes, paramètres, ordre, catégories, identifiants et barèmes sont comparés exactement après normalisation Unicode NFC. La comparaison approximative n'est qu'un signal d'alerte, jamais une décision automatique.
 
-## 8. Migration
+Importer comme copie crée de nouveaux UUID pour la série, les questions, les réponses et catégories, et reconstruit toutes les références.
 
-Chaque version possède validateur, migration déterministe, tests, fixtures valides/invalides et rapport source/cible/transformations/avertissements/erreurs.
+## 8. Versionnement et migrations
 
-Aucune perte silencieuse. Si migration impossible, bloquer l'import avec explication.
+- Le numéro `schema_version` est obligatoire.
+- Une version publiée est immuable.
+- Une modification incompatible crée une nouvelle version majeure du contrat.
+- Chaque version dispose de son JSON Schema, validateur Zod, migration déterministe, fixtures valides/invalides et tests.
+- La migration fournit un rapport : version source/cible, transformations effectuées, avertissements et erreurs.
+- Aucune perte de données silencieuse ; migration impossible = import bloqué.
+- Les anciennes versions supportées sont migrées automatiquement, avec rapport consultable avant confirmation.
 
-## 9. Import
+Le format officiel, les schémas et les fixtures sont versionnés dans GitHub. Le générateur de prompts s'appuie sur `regles_prompt.md`, qui doit produire des documents conformes à ce contrat.
 
-1. Vérifier extension, taille, encodage.
-2. Parser sans exécuter de contenu.
-3. Identifier le schéma.
-4. Valider version source.
-5. Migrer si nécessaire.
-6. Valider schéma courant et invariants métier.
-7. Détecter doublons.
-8. Prévisualiser contenu et rapport.
-9. Laisser corriger manuellement dans Builder si souhaité.
-10. Confirmer avant enregistrement.
+## 9. Export
 
-## 10. Export
+L'export de série inclut uniquement les champs du contrat ci-dessus. Il exclut :
+- identifiant du compte et données de profil ;
+- tentatives, réponses données et historique ;
+- XP, progression et records ;
+- données de synchronisation, jetons et journaux ;
+- informations privées d'autres utilisateurs.
 
-Inclure les données complètes de la série : titre, description, difficulté, métadonnées de thème/sous-thème, questions, réponses, bonnes réponses, explications, barème, paramètres et version de format.
+L'export RGPD complet est un flux distinct et ne réutilise pas le format d'export d'une série.
 
-Ne pas inclure identifiants de compte, tokens, données d'autres utilisateurs, historique personnel ou statistiques dans l'export d'une série. L'export RGPD complet est distinct.
+## 10. Artefacts d'implémentation
 
-## 11. Fichiers à produire à l'implémentation
-
-- schemas/qcm-series.v1.schema.json
-- validateurs Zod et types du package json-contract
-- fixtures valides et invalides
-- migrations de versions
-- tests de compatibilité
-
-## 12. À arbitrer
-
-Noms définitifs des propriétés, format d'identifiants, représentation Vrai/Faux, champs optionnels, correction partielle, canonicalisation des doublons et politique des propriétés inconnues. Le schéma ne doit pas être annoncé comme final avant validation.
+- `schemas/qcm-series.v1.schema.json` : schéma JSON normatif.
+- `packages/json-contract` : types TypeScript, validateurs Zod, migrations et canonicalisation.
+- Fixtures JSON valides et invalides.
+- Tests de validation, import/export aller-retour, migrations, doublons et limites.
