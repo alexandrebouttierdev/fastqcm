@@ -71,8 +71,6 @@ La hiérarchie est strictement limitée à Thème → Sous-thème → Série. Au
 - `user_id uuid not null references auth.users(id)`
 - `subtheme_id uuid not null`
 - `current_version_id uuid null` (version actuellement publiée/jouable)
-- `title text not null` (1–120 caractères)
-- `description text null` (maximum 2 000 caractères)
 - `status text not null check (status in ('draft','in_review','playable','archived'))`
 - `archived_at timestamptz null`
 - `deleted_at timestamptz null`
@@ -87,12 +85,15 @@ La hiérarchie est strictement limitée à Thème → Sous-thème → Série. Au
 - `user_id uuid not null`
 - `series_id uuid not null`
 - `version_number integer not null check (version_number > 0)`
+- `title text not null` (1–120 caractères)
+- `description text null` (maximum 2 000 caractères)
 - `status text not null check (status in ('draft','in_review','playable','superseded'))`
 - `difficulty text not null check (difficulty in ('easy','medium','hard'))`
 - `question_order text not null check (question_order in ('fixed','shuffled'))`
 - `answer_order text not null check (answer_order in ('fixed','shuffled'))`
 - `timer_mode text not null check (timer_mode in ('none','per_question','whole_series'))`
 - `timer_seconds integer null check (timer_seconds between 1 and 86400)`
+- CHECK : `(timer_mode = 'none' AND timer_seconds IS NULL) OR (timer_mode <> 'none' AND timer_seconds IS NOT NULL)`
 - `show_explanations boolean not null default true`
 - `pass_threshold numeric(5,2) not null check (pass_threshold between 0 and 100)`
 - `category_selection_mode text not null default 'free' check (category_selection_mode in ('free','configured','balanced'))`
@@ -187,7 +188,8 @@ Les catégories sont définies à l'échelle d'une version de série et peuvent 
 - `series_version_id uuid not null`
 - `question_id uuid not null`
 - `position integer not null check (position >= 0)`
-- `status text not null check (status in ('unanswered','answered','flagged'))`
+- `status text not null check (status in ('unanswered','answered'))`
+- `is_flagged boolean not null default false`
 - `time_spent_seconds integer not null default 0 check (time_spent_seconds >= 0)`
 - `question_snapshot jsonb not null` (copie de restitution de la question, réponses et barème)
 - FK composite vers tentative : `(attempt_id, user_id) -> attempts(id, user_id)`
