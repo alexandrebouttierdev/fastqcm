@@ -9,6 +9,7 @@ Cette documentation consolide les décisions produit et les spécifications tech
 - [Modèle de données PostgreSQL](DATABASE.md)
 - [Sécurité Supabase et RLS](RLS.md)
 - [Contrat JSON des QCM](JSON_SCHEMA.md)
+- [JSON Schema officiel v1](../schemas/qcm-series.v1.schema.json)
 - [Règles pour les IA externes](regles_prompt.md)
 - [Stockage local et synchronisation](SYNC.md)
 - [Moteur métier et modes de jeu](GAME_ENGINE.md)
