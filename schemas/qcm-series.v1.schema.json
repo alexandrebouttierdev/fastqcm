@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fastqcm.vercel.app/schemas/qcm-series.v1.schema.json",
+  "title": "FastQcm QCM Series",
+  "description": "Official FastQcm series interchange format, version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "series_id", "exported_at", "series"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "series_id": { "$ref": "#/$defs/uuid" },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "series": { "$ref": "#/$defs/series" }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "difficulty", "settings", "categories", "questions"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "difficulty": { "enum": ["easy", "medium", "hard"] },
+        "settings": { "$ref": "#/$defs/settings" },
+        "categories": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/category" },
+          "uniqueItems": true
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 250,
+          "items": { "$ref": "#/$defs/question" }
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question_order", "answer_order", "timer", "show_explanations", "pass_threshold", "category_selection_mode"],
+      "properties": {
+        "question_order": { "enum": ["fixed", "shuffled"] },
+        "answer_order": { "enum": ["fixed", "shuffled"] },
+        "timer": { "$ref": "#/$defs/timer" },
+        "show_explanations": { "type": "boolean" },
+        "pass_threshold": { "type": "number", "minimum": 0, "maximum": 100 },
+        "category_selection_mode": { "enum": ["free", "configured", "balanced"] }
+      }
+    },
+    "timer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["none", "per_question", "whole_series"] },
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "none" } }, "required": ["mode"] },
+          "then": { "not": { "required": ["seconds"] } },
+          "else": { "required": ["seconds"] }
+        }
+      ]
+    },
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "text", "answers", "category_ids", "is_difficult", "scoring"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["single_choice", "multiple_choice", "true_false"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "answers": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/answer" }
+        },
+        "explanation": { "type": "string", "maxLength": 5000 },
+        "category_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/uuid" }
+        },
+        "is_difficult": { "type": "boolean" },
+        "scoring": { "$ref": "#/$defs/scoring" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "single_choice" } }, "required": ["type"] },
+          "then": { "properties": { "answers": { "$ref": "#/$defs/singleChoiceAnswers" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "multiple_choice" } }, "required": ["type"] },
+          "then": { "properties": { "answers": { "$ref": "#/$defs/multipleChoiceAnswers" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "true_false" } }, "required": ["type"] },
+          "then": { "properties": { "answers": { "$ref": "#/$defs/trueFalseAnswers" } } }
+        }
+      ]
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "is_correct"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "is_correct": { "type": "boolean" }
+      }
+    },
+    "singleChoiceAnswers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/answer" },
+      "contains": { "properties": { "is_correct": { "const": true } }, "required": ["is_correct"] },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "multipleChoiceAnswers": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/answer" },
+      "contains": { "properties": { "is_correct": { "const": true } }, "required": ["is_correct"] },
+      "minContains": 1
+    },
+    "trueFalseAnswers": {
+      "type": "array",
+      "prefixItems": [
+        { "allOf": [{ "$ref": "#/$defs/answer" }, { "properties": { "text": { "const": "Vrai" } } }] },
+        { "allOf": [{ "$ref": "#/$defs/answer" }, { "properties": { "text": { "const": "Faux" } } }] }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "contains": { "properties": { "is_correct": { "const": true } }, "required": ["is_correct"] },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "penalty_per_wrong_selection"],
+      "properties": {
+        "points": { "type": "number", "exclusiveMinimum": 0, "default": 1 },
+        "penalty_per_wrong_selection": { "type": "number", "minimum": 0, "default": 0 }
+      }
+    }
+  }
+}
