@@ -101,7 +101,7 @@ La hiérarchie est strictement limitée à Thème → Sous-thème → Série. Au
 - `validated_at timestamptz null`
 - `change_summary text null`
 - FK composite : `(series_id, user_id) -> qcm_series(id, user_id)`
-- Unique : `(series_id, version_number)` et `(id, user_id)`
+- Unique : `(series_id, version_number)`, `(id, user_id)` et `(id, series_id, user_id)`
 
 Une contrainte différée ou une opération transactionnelle garantit que `current_version_id` désigne une version de la même série et du même utilisateur, au statut `playable`. La création d'une version et la bascule de version courante sont transactionnelles.
 
@@ -122,7 +122,7 @@ Le statut `playable` de la série est dérivé de la présence d'une version cou
 - `penalty_per_wrong_selection numeric(8,2) not null default 0 check (penalty_per_wrong_selection >= 0)`
 - `created_at timestamptz not null default now()`
 - FK composite : `(series_version_id, user_id) -> qcm_series_versions(id, user_id)`
-- Unique : `(series_version_id, position)` et `(id, user_id)`
+- Unique : `(series_version_id, position)`, `(id, user_id)` et `(id, series_version_id, user_id)`
 
 `qcm_answers`
 - `id uuid primary key default gen_random_uuid()`
@@ -132,7 +132,7 @@ Le statut `playable` de la série est dérivé de la présence d'une version cou
 - `content text not null` (1–1 000 caractères)
 - `is_correct boolean not null default false`
 - FK composite : `(question_id, user_id) -> qcm_questions(id, user_id)`
-- Unique : `(question_id, position)`
+- Unique : `(question_id, position)` et `(id, question_id, user_id)`
 
 Règles validées au niveau domaine et revérifiées avant publication :
 - 2 à 8 réponses par question.
@@ -147,15 +147,16 @@ Règles validées au niveau domaine et revérifiées avant publication :
 - `series_version_id uuid not null`
 - `name text not null` (1–60 caractères)
 - FK composite vers `qcm_series_versions(id, user_id)`
-- Unique : `(series_version_id, name)` et `(id, user_id)`
+- Unique : `(series_version_id, name)`, `(id, user_id)` et `(id, series_version_id, user_id)`
 
 `question_category_links`
 - `user_id uuid not null`
+- `series_version_id uuid not null`
 - `question_id uuid not null`
 - `category_id uuid not null`
 - PK : `(question_id, category_id)`
-- FK composite question et catégorie avec `user_id`
-- Une catégorie et une question doivent appartenir à la même version.
+- FK composites : `(question_id, series_version_id, user_id) -> qcm_questions(id, series_version_id, user_id)` et `(category_id, series_version_id, user_id) -> question_categories(id, series_version_id, user_id)`
+- Ces clés garantissent que la question et la catégorie appartiennent à la même version et au même propriétaire.
 
 Les catégories sont définies à l'échelle d'une version de série et peuvent être associées à plusieurs questions. Elles sont facultatives et multiples.
 
@@ -175,29 +176,34 @@ Les catégories sont définies à l'échelle d'une version de série et peuvent 
 - `completed_at timestamptz null`
 - `elapsed_seconds integer not null default 0 check (elapsed_seconds >= 0)`
 - `settings_snapshot jsonb not null` (réglages temporaires effectifs de cette tentative, validés par Zod)
-- FK composites vers série et version avec même `user_id`
-- La version doit appartenir à la série indiquée.
+- Unique : `(id, series_version_id, user_id)`
+- FK composite vers série : `(series_id, user_id) -> qcm_series(id, user_id)`
+- FK composite vers version : `(series_version_id, series_id, user_id) -> qcm_series_versions(id, series_id, user_id)`.
 
 `attempt_questions`
 - `id uuid primary key default gen_random_uuid()`
 - `user_id uuid not null`
 - `attempt_id uuid not null`
+- `series_version_id uuid not null`
 - `question_id uuid not null`
 - `position integer not null check (position >= 0)`
 - `status text not null check (status in ('unanswered','answered','flagged'))`
 - `time_spent_seconds integer not null default 0 check (time_spent_seconds >= 0)`
 - `question_snapshot jsonb not null` (copie de restitution de la question, réponses et barème)
-- FK composites vers tentative et question, même propriétaire
-- Unique : `(attempt_id, position)`
+- FK composite vers tentative : `(attempt_id, user_id) -> attempts(id, user_id)`
+- FK composite vers question : `(question_id, series_version_id, user_id) -> qcm_questions(id, series_version_id, user_id)`
+- Unique : `(attempt_id, position)` et `(id, question_id, user_id)`
 
 `attempt_answers`
 - `attempt_question_id uuid not null`
+- `question_id uuid not null`
 - `answer_id uuid not null`
 - `user_id uuid not null`
 - `selected_at timestamptz not null default now()`
 - PK : `(attempt_question_id, answer_id)`
-- FK composite vers `attempt_questions`
-- L'identifiant de réponse doit appartenir à la question correspondante. Une contrainte/validation transactionnelle garantit cette cohérence.
+- FK composite : `(attempt_question_id, question_id, user_id) -> attempt_questions(id, question_id, user_id)`
+- FK composite : `(answer_id, question_id, user_id) -> qcm_answers(id, question_id, user_id)`
+- Ces clés empêchent de sélectionner une réponse appartenant à une autre question.
 
 Les snapshots permettent de restituer une tentative sans dépendre de modifications futures. Ils ne sont pas une source de vérité pour le Builder : ils sont des instantanés de lecture, validés et écrits par le service de tentative.
 
