@@ -140,7 +140,13 @@
       "maxItems": 8,
       "items": { "$ref": "#/$defs/answer" },
       "contains": { "properties": { "is_correct": { "const": true } }, "required": ["is_correct"] },
-      "minContains": 1
+      "minContains": 1,
+      "allOf": [
+        {
+          "contains": { "properties": { "is_correct": { "const": false } }, "required": ["is_correct"] },
+          "minContains": 1
+        }
+      ]
     },
     "trueFalseAnswers": {
       "type": "array",
