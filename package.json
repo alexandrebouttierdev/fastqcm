@@ -1,0 +1,27 @@
+{
+  "name": "fastqcm",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=12.29.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @fastqcm/web dev",
+    "build": "pnpm --filter @fastqcm/web build",
+    "preview": "pnpm --filter @fastqcm/web preview",
+    "lint": "eslint .",
+    "format:check": "prettier --check \"**/*.{json,js,ts,tsx,css,html,yml,yaml}\"",
+    "format": "prettier --write \"**/*.{json,js,ts,tsx,css,html,yml,yaml}\"",
+    "typecheck": "pnpm --filter @fastqcm/web typecheck",
+    "test": "pnpm --filter @fastqcm/web test",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.17.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
