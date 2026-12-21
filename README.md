@@ -6,7 +6,27 @@ Le projet est gratuit, open source, sans publicité ni abonnement. Licence prév
 
 ## État du projet
 
-Le dépôt accueille actuellement la formalisation du produit et de son architecture. Les documents décrivent les décisions validées et distinguent explicitement les points restant à spécifier avant implémentation.
+Le socle initial de l'application est en cours de mise en place : workspace pnpm, frontend React/TypeScript/Vite, Tailwind CSS, PWA, contrôles qualité et CI. L'interface actuelle est un écran technique temporaire ; la direction artistique et les écrans métier seront intégrés après validation du design.
+
+## Démarrage local
+
+Prérequis : Node.js 22.12+ et pnpm 12.29+.
+
+```bash
+corepack enable
+corepack prepare pnpm@12.29.0 --activate
+pnpm install
+pnpm dev
+```
+
+Commandes qualité :
+
+```bash
+pnpm check
+pnpm build
+```
+
+Voir [le guide de démarrage](docs/DEVELOPMENT_SETUP.md).
 
 ## Documentation
 
@@ -40,6 +60,9 @@ La documentation de référence se trouve dans [docs/README.md](docs/README.md).
 - Échange des questionnaires uniquement par fichiers JSON.
 - Français uniquement pour la première version.
 
-## Statut
+## Règles de contribution
 
-Les documents constituent la base de conception. Les éléments marqués **À arbitrer** ou **À spécifier** ne doivent pas être inventés par un agent de développement : ils doivent être résolus avant l'implémentation concernée.
+- Branches courtes et Pull Requests obligatoires.
+- TypeScript strict, ESLint, Prettier et tests.
+- Aucune clé secrète ou donnée utilisateur dans le dépôt.
+- Code en anglais ; commentaires et documentation en français.
