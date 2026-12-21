@@ -12,8 +12,8 @@
     "build": "pnpm --filter @fastqcm/web build",
     "preview": "pnpm --filter @fastqcm/web preview",
     "lint": "eslint .",
-    "format:check": "prettier --check \"**/*.{json,js,ts,tsx,css,html,yml,yaml}\"",
-    "format": "prettier --write \"**/*.{json,js,ts,tsx,css,html,yml,yaml}\"",
+    "format:check": "prettier --check \"apps/web/**/*.{json,js,ts,tsx,css,html}\" \"package.json\" \"tsconfig.base.json\" \"eslint.config.js\" \".prettierrc.json\" \"pnpm-workspace.yaml\" \".github/**/*.{yml,yaml}\"",
+    "format": "prettier --write \"apps/web/**/*.{json,js,ts,tsx,css,html}\" \"package.json\" \"tsconfig.base.json\" \"eslint.config.js\" \".prettierrc.json\" \"pnpm-workspace.yaml\" \".github/**/*.{yml,yaml}\"",
     "typecheck": "pnpm --filter @fastqcm/web typecheck",
     "test": "pnpm --filter @fastqcm/web test",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
