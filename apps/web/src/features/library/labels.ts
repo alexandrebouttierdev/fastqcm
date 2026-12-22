@@ -1,11 +1,17 @@
 import type { ImportMatch } from '@fastqcm/application';
-import type { Difficulty } from '@fastqcm/domain';
+import type { AttemptMode, Difficulty } from '@fastqcm/domain';
 import type { ContractIssueCode, ContractPath, ContractWarningCode } from '@fastqcm/json-contract';
 
 export const difficultyLabels: Readonly<Record<Difficulty, string>> = {
   easy: 'Facile',
   medium: 'Moyen',
   hard: 'Difficile',
+};
+
+export const unfinishedLabels: Readonly<Record<AttemptMode, string>> = {
+  classic: 'Partie classique en cours',
+  exam: 'Examen en cours',
+  training: 'Entraînement en cours',
 };
 
 export const matchLabels: Readonly<Record<ImportMatch['kind'], string | undefined>> = {

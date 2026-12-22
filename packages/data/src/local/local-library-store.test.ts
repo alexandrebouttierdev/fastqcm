@@ -154,7 +154,9 @@ describe('local attempts', () => {
     return expectOk(confirmImport(dependencies, preview, decision));
   };
   const play = async (seriesId: string) => {
-    const view = await expectOk(playSeries({ ...dependencies, random: Math.random }, seriesId));
+    const view = await expectOk(
+      playSeries({ ...dependencies, random: Math.random }, seriesId, 'classic'),
+    );
     if (view.status === 'completed') throw new Error('Attempt already completed');
     return view;
   };

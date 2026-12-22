@@ -22,6 +22,7 @@ export {
   type SeriesSummary,
   type SubthemeBranch,
   type ThemeBranch,
+  type UnfinishedAttempt,
 } from './list-library.ts';
 export {
   archiveItem,
@@ -37,14 +38,24 @@ export {
 } from './organize-library.ts';
 export {
   abandonPlaying,
+  flagForReview,
+  handInCopy,
   leaveQuestion,
+  openQuestion,
   pausePlaying,
   playSeries,
+  presentSeries,
   submitAnswer,
   type AttemptDependencies,
-  type AttemptInProgress,
-  type AttemptResult,
-  type AttemptView,
-  type CorrectedQuestion,
-  type PresentedQuestion,
+  type SeriesPresentation,
 } from './play-series.ts';
+export type {
+  AttemptInProgress,
+  AttemptResult,
+  AttemptView,
+  CopyEntry,
+  CorrectedQuestion,
+  ExamAttempt,
+  PresentedQuestion,
+  SequentialAttempt,
+} from './attempt-view.ts';

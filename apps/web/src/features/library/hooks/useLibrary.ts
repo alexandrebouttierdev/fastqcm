@@ -9,6 +9,7 @@ import {
   type LibraryDependencies,
   type LibraryOverview,
   type SeriesSummary,
+  type UnfinishedAttempt,
 } from '@fastqcm/application';
 import type { AppError, Result } from '@fastqcm/domain';
 import { SERIES_LIMITS, SeriesFileError, type ContractIssue } from '@fastqcm/json-contract';
@@ -141,6 +142,7 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
 
   return {
     overview,
+    lastPlayed: overview === undefined ? undefined : findLastPlayed(overview),
     preview,
     message,
     isBusy,
@@ -151,6 +153,22 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
       setPreview(undefined);
     },
   };
+}
+
+type StartedSeries = SeriesSummary & { readonly unfinishedAttempt: UnfinishedAttempt };
+
+/** Série de la partie en cours la plus récente. Les dates ISO 8601 UTC se comparent comme du texte. */
+function findLastPlayed({ themes }: LibraryOverview): StartedSeries | undefined {
+  return themes
+    .flatMap(({ subthemes }) => subthemes.flatMap(({ series }) => series))
+    .filter((series): series is StartedSeries => series.unfinishedAttempt !== undefined)
+    .reduce<StartedSeries | undefined>(
+      (last, series) =>
+        last !== undefined && last.unfinishedAttempt.updatedAt >= series.unfinishedAttempt.updatedAt
+          ? last
+          : series,
+      undefined,
+    );
 }
 
 async function toDecision(

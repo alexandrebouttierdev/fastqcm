@@ -6,22 +6,27 @@ import {
   advanceAttempt,
   answerQuestion,
   getElapsedMs,
+  goToQuestion,
+  flagQuestion,
   pauseAttempt,
   resumeAttempt,
   scorePlayedAttempt,
   startAttempt,
+  submitExam,
   type Attempt,
+  type AttemptMode,
 } from './attempt.ts';
 import { buildContent, createSeededRandom } from './testing.ts';
 
 const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, seconds));
 const content = buildContent();
 
-const start = (played: SeriesContent = content, seed = 1) =>
+const start = (played: SeriesContent = content, seed = 1, mode: AttemptMode = 'classic') =>
   startAttempt({
     id: 'attempt',
     seriesId: 'series',
     seriesVersionId: 'version',
+    mode,
     content: played,
     random: createSeededRandom(seed),
     now: at(0),
@@ -56,6 +61,14 @@ function play(...answers: string[]): Attempt {
 const paused = () => unwrap(pauseAttempt(start(), at(1)));
 const abandoned = () => unwrap(abandonAttempt(start(), at(1)));
 const completed = () => play('b', 'ab', 'a');
+const training = () => start(content, 1, 'training');
+const exam = () => start(content, 1, 'exam');
+const goTo = (attempt: Attempt, questionId: string, targetQuestionId: string, seconds = 0) =>
+  goToQuestion(attempt, { questionId, targetQuestionId, now: at(seconds) });
+const flag = (attempt: Attempt, questionId: string, isFlagged = true, seconds = 0) =>
+  flagQuestion(attempt, { questionId, isFlagged, now: at(seconds) });
+const submit = (attempt: Attempt, questionId: string, seconds = 0) =>
+  submitExam(attempt, { questionId, content, now: at(seconds) });
 
 describe('starting', () => {
   it('presents every question of the version, in its own order', () => {
@@ -267,5 +280,101 @@ describe('abandoning', () => {
   it('refuses an attempt already ended', () => {
     expect(abandonAttempt(completed(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
     expect(abandonAttempt(abandoned(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
+  });
+});
+
+describe('training', () => {
+  it('follows the rules of the classic mode', () => {
+    const answered = unwrap(answer(training(), 'single', 'c'));
+
+    expect(answered.mode).toBe('training');
+    expect(answer(answered, 'single', 'b')).toMatchObject(failsWith('attempt/already_answered'));
+    expect(answer(training(), 'single', '')).toMatchObject(failsWith('attempt/no_selection'));
+    expect(unwrap(advance(answered, 'single'))).toMatchObject({ position: 1 });
+  });
+});
+
+describe('exam', () => {
+  it('replaces or clears an answer until the end', () => {
+    let attempt = unwrap(answer(exam(), 'single', 'c'));
+    attempt = unwrap(answer(attempt, 'single', 'b'));
+    expect(attempt.questions[0]?.selectedAnswerIds).toEqual(['b']);
+
+    attempt = unwrap(answer(attempt, 'single', ''));
+    expect(attempt.questions[0]?.selectedAnswerIds).toEqual([]);
+  });
+
+  it('still refuses an impossible answer', () => {
+    expect(answer(exam(), 'single', 'ab')).toMatchObject(failsWith('scoring/too_many_selections'));
+    expect(answer(exam(), 'boolean', 'a')).toMatchObject(failsWith('attempt/not_current_question'));
+  });
+
+  it('moves freely and adds up the time spent on a question', () => {
+    let attempt = unwrap(goTo(exam(), 'single', 'boolean', 2));
+    expect(attempt).toMatchObject({ position: 2, status: 'in_progress' });
+    attempt = unwrap(answer(attempt, 'boolean', 'a', 5));
+    attempt = unwrap(goTo(attempt, 'boolean', 'single', 6));
+    attempt = unwrap(goTo(attempt, 'single', 'boolean', 10));
+
+    expect(attempt.questions.map((q) => q.timeSpentMs)).toEqual([6000, 0, 4000]);
+    expect(attempt.questions[2]?.selectedAnswerIds).toEqual(['a']);
+  });
+
+  it('refuses a question missing from the attempt', () => {
+    expect(goTo(exam(), 'single', 'lost')).toMatchObject(failsWith('attempt/unknown_question'));
+  });
+
+  it('flags and unflags only the current question', () => {
+    const flagged = unwrap(flag(exam(), 'single', true, 3));
+    expect(flagged.questions.map((q) => q.isFlagged)).toEqual([true, undefined, undefined]);
+    expect(getElapsedMs(flagged)).toBe(3000);
+
+    expect(unwrap(flag(flagged, 'single', false)).questions[0]?.isFlagged).toBe(false);
+  });
+
+  it('ends only when the copy is handed in, even incomplete', () => {
+    let attempt = unwrap(goTo(exam(), 'single', 'boolean'));
+    attempt = unwrap(answer(attempt, 'boolean', 'a'));
+    expect(advance(attempt, 'boolean')).toMatchObject(failsWith('attempt/not_allowed_in_mode'));
+
+    attempt = unwrap(submit(attempt, 'boolean', 7));
+
+    expect(attempt).toMatchObject({
+      status: 'completed',
+      completedAt: '2026-01-01T00:00:07.000Z',
+      score: 1,
+      maxScore: 3,
+    });
+    expect(attempt).not.toHaveProperty('clockStartedAt');
+    expect(getElapsedMs(attempt)).toBe(7000);
+    for (const change of [
+      submit(attempt, 'boolean'),
+      answer(attempt, 'boolean', 'b'),
+      goTo(attempt, 'boolean', 'single'),
+      flag(attempt, 'boolean'),
+    ]) {
+      expect(change).toMatchObject(failsWith('attempt/not_in_progress'));
+    }
+  });
+
+  it('is not completed when it cannot be scored', () => {
+    const invalid = { ...content, passThreshold: 101 };
+
+    expect(
+      submitExam(exam(), { questionId: 'single', content: invalid, now: at(0) }),
+    ).toMatchObject(failsWith('scoring/invalid_pass_threshold'));
+  });
+
+  it.each([
+    ['classic', () => start()],
+    ['training', training],
+  ])('keeps its own actions out of the %s mode', (_, getAttempt) => {
+    for (const change of [
+      goTo(getAttempt(), 'single', 'boolean'),
+      flag(getAttempt(), 'single'),
+      submit(getAttempt(), 'single'),
+    ]) {
+      expect(change).toMatchObject(failsWith('attempt/not_allowed_in_mode'));
+    }
   });
 });

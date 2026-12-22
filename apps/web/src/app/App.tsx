@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { AttemptPanel, type AttemptServices } from '@/features/attempt';
-import { LibraryPanel, type LibraryServices } from '@/features/library';
+import { LibraryPanel, type LibraryServices, type PlayRequest } from '@/features/library';
 import { SystemStatus, type OpenLocalDatabase } from '@/features/system-status';
 import { ErrorScreen } from './ErrorScreen';
 import { UpdatePrompt } from './pwa/UpdatePrompt';
@@ -26,32 +26,30 @@ export function App({
   onError,
 }: AppProps) {
   const update = useAppUpdate(onError);
-  const [playedSeriesId, setPlayedSeriesId] = useState<string>();
+  const [played, setPlayed] = useState<PlayRequest>();
 
   return (
     <ErrorBoundary fallback={<ErrorScreen />}>
-      <PageShell>
-        {playedSeriesId === undefined ? (
-          <>
-            <SystemStatus
-              version={version}
-              environmentName={environmentName}
-              openLocalDatabase={openLocalDatabase}
-            />
-            <LibraryPanel services={libraryServices} onPlay={setPlayedSeriesId} />
-            {/* Jamais proposée pendant une partie (ADR-0006). */}
-            <UpdatePrompt update={update} />
-          </>
-        ) : (
-          <AttemptPanel
-            services={attemptServices}
-            seriesId={playedSeriesId}
-            onExit={() => {
-              setPlayedSeriesId(undefined);
-            }}
+      {played === undefined ? (
+        <PageShell width="wide">
+          {/* Jamais proposée pendant une partie (ADR-0006). */}
+          <UpdatePrompt update={update} />
+          <LibraryPanel services={libraryServices} onPlay={setPlayed} />
+          <SystemStatus
+            version={version}
+            environmentName={environmentName}
+            openLocalDatabase={openLocalDatabase}
           />
-        )}
-      </PageShell>
+        </PageShell>
+      ) : (
+        <AttemptPanel
+          services={attemptServices}
+          {...played}
+          onExit={() => {
+            setPlayed(undefined);
+          }}
+        />
+      )}
     </ErrorBoundary>
   );
 }

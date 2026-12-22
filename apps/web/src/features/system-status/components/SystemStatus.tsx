@@ -17,27 +17,32 @@ export interface SystemStatusProps {
   readonly openLocalDatabase: OpenLocalDatabase;
 }
 
-/** Élément technique temporaire : il vérifie le socle et ne préfigure aucun écran produit. */
+/** Bas de page : dit si l'application peut enregistrer, et avec quelle version signaler un problème. */
 export function SystemStatus({ version, environmentName, openLocalDatabase }: SystemStatusProps) {
   const isOnline = useOnlineStatus();
   const databaseStatus = useLocalDatabaseStatus(openLocalDatabase);
+  const entries = [
+    ['Version', environmentName === 'production' ? version : `${version} (${environmentName})`],
+    ['Connexion', isOnline ? 'En ligne' : 'Hors ligne'],
+    ['Stockage local', databaseLabels[databaseStatus]],
+  ] as const;
 
   return (
-    <section aria-labelledby="system-status-title">
-      <h1 id="system-status-title" className="text-2xl font-bold">
-        FastQcm
-      </h1>
-      <p className="mt-2">Écran d’essai temporaire.</p>
-      <dl className="mt-6 grid grid-cols-2 gap-2" aria-live="polite">
-        <dt>Version</dt>
-        <dd>{version}</dd>
-        <dt>Environnement</dt>
-        <dd>{environmentName}</dd>
-        <dt>Connexion</dt>
-        <dd>{isOnline ? 'En ligne' : 'Hors ligne'}</dd>
-        <dt>Stockage local</dt>
-        <dd>{databaseLabels[databaseStatus]}</dd>
+    <footer className="mt-auto pt-6 text-[15px] text-muted">
+      <dl aria-live="polite" className="flex flex-wrap gap-x-5 gap-y-1">
+        {entries.map(([label, value]) => (
+          <div key={label} className="flex gap-1">
+            <dt>{label} :</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
-    </section>
+      {databaseStatus === 'unavailable' && (
+        <p role="alert" className="mt-2 font-bold text-ko">
+          Ce navigateur ne permet pas d’enregistrer vos séries. Quittez la navigation privée ou
+          essayez un autre navigateur.
+        </p>
+      )}
+    </footer>
   );
 }

@@ -1,3 +1,4 @@
+import type { AttemptMode } from '@fastqcm/domain';
 import type { SeriesDocumentV1 } from '@fastqcm/json-contract';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -5,15 +6,20 @@ import {
   archiveItem,
   confirmImport,
   ensureSubtheme,
+  flagForReview,
   getLibrary,
+  handInCopy,
   leaveQuestion,
+  openQuestion,
   pausePlaying,
   playSeries,
+  presentSeries,
   previewImport,
   submitAnswer,
   type AttemptDependencies,
   type AttemptInProgress,
   type AttemptView,
+  type ExamAttempt,
 } from './index.ts';
 import {
   createTestLibrary,
@@ -52,7 +58,8 @@ function inProgress(view: AttemptView): AttemptInProgress {
   return view;
 }
 
-const play = async () => inProgress(await expectOk(playSeries(dependencies, seriesId)));
+const play = async (mode: AttemptMode = 'classic') =>
+  inProgress(await expectOk(playSeries(dependencies, seriesId, mode)));
 const answer = ({ attemptId, question }: AttemptInProgress, ...texts: string[]) =>
   submitAnswer(dependencies, attemptId, {
     questionId: question.id,
@@ -60,9 +67,9 @@ const answer = ({ attemptId, question }: AttemptInProgress, ...texts: string[]) 
   });
 const leave = ({ attemptId, question }: AttemptInProgress) =>
   leaveQuestion(dependencies, attemptId, question.id);
-const isUnfinished = async () => {
+const getUnfinished = async () => {
   const { themes } = await expectOk(getLibrary(dependencies));
-  return themes[0]?.subthemes[0]?.series[0]?.hasUnfinishedAttempt;
+  return themes[0]?.subthemes[0]?.series[0]?.unfinishedAttempt;
 };
 
 describe('playing a series', () => {
@@ -72,8 +79,8 @@ describe('playing a series', () => {
       title: 'Révisions générales',
       questionNumber: 1,
       questionCount: 3,
+      mode: 'classic',
       question: { type: 'single_choice', selectedAnswerIds: [] },
-      ignoresTimer: true,
     });
 
     const answered = inProgress(await expectOk(answer(view, 'Rome')));
@@ -116,7 +123,7 @@ describe('playing a series', () => {
       Fer: [false, true],
       Cuivre: [false, false],
     });
-    expect(await isUnfinished()).toBe(false);
+    expect(await getUnfinished()).toBeUndefined();
   });
 
   it('never reveals the right answers during the game', async () => {
@@ -135,14 +142,13 @@ describe('playing a series', () => {
         ...sampleSeries,
         series: {
           ...sampleSeries.series,
-          settings: { ...settings, show_explanations: false, timer: { mode: 'none' } },
+          settings: { ...settings, show_explanations: false },
         },
       },
       'replace',
     );
 
     let view: AttemptView = await play();
-    expect(view.ignoresTimer).toBe(false);
     while (view.status === 'in_progress') {
       view = await expectOk(leave(view));
     }
@@ -151,7 +157,113 @@ describe('playing a series', () => {
   });
 });
 
+describe('presenting a series', () => {
+  it('describes the current version without starting an attempt', async () => {
+    expect(await expectOk(presentSeries(dependencies, seriesId))).toEqual({
+      title: 'Révisions générales',
+      questionCount: 3,
+      passThreshold: 66.67,
+      ignoresTimer: true,
+    });
+    expect(await getUnfinished()).toBeUndefined();
+
+    const settings = { ...sampleSeries.series.settings, timer: { mode: 'none' } } as const;
+    await importSeries(
+      { ...sampleSeries, series: { ...sampleSeries.series, settings } },
+      'replace',
+    );
+    expect(await expectOk(presentSeries(dependencies, seriesId))).toMatchObject({
+      ignoresTimer: false,
+    });
+  });
+
+  it('refuses a missing series', async () => {
+    expect(await presentSeries(dependencies, 'unknown')).toMatchObject(
+      failsWith('attempt/series_unavailable'),
+    );
+  });
+});
+
+describe('training', () => {
+  it('corrects only the question just answered', async () => {
+    const view = await play('training');
+    expect(JSON.stringify(view)).not.toMatch(/correct|explanation|1871/i);
+
+    const answered = inProgress(await expectOk(answer(view, 'Milan')));
+    expect(answered).toMatchObject({
+      mode: 'training',
+      correction: {
+        id: view.question.id,
+        outcome: 'incorrect',
+        score: 0,
+        maxScore: 1,
+        explanation: 'Rome est la capitale depuis 1871.',
+      },
+    });
+
+    const next = inProgress(await expectOk(leave(answered)));
+    expect(next).not.toHaveProperty('correction');
+  });
+
+  it('restores the correction after a pause', async () => {
+    const view = await play('training');
+    const answered = await expectOk(answer(view, 'Rome'));
+    await expectOk(pausePlaying(dependencies, view.attemptId));
+
+    expect(inProgress(await expectOk(playSeries(dependencies, seriesId)))).toEqual(answered);
+  });
+});
+
+describe('exam', () => {
+  const exam = async () => (await play('exam')) as ExamAttempt;
+  const open = async (view: ExamAttempt, index: number) => {
+    const targetQuestionId = view.copy[index]?.questionId ?? '';
+    const input = { questionId: view.question.id, targetQuestionId };
+    return (await expectOk(openQuestion(dependencies, view.attemptId, input))) as ExamAttempt;
+  };
+
+  it('fills a copy in any order, then hands it in', async () => {
+    let view = await open(await exam(), 2);
+    expect(view).toMatchObject({ mode: 'exam', questionNumber: 3, isFlagged: false });
+    view = (await expectOk(answer(view, 'Faux'))) as ExamAttempt;
+    view = (await expectOk(answer(view, 'Vrai'))) as ExamAttempt;
+    view = (await expectOk(
+      flagForReview(dependencies, view.attemptId, {
+        questionId: view.question.id,
+        isFlagged: true,
+      }),
+    )) as ExamAttempt;
+
+    expect(view.isFlagged).toBe(true);
+    expect(view.copy.map(({ isAnswered, isFlagged }) => [isAnswered, isFlagged])).toEqual([
+      [false, false],
+      [false, false],
+      [true, true],
+    ]);
+    expect(view.copy[2]?.selection).toEqual([true, false]);
+    expect(await getUnfinished()).toMatchObject({ mode: 'exam', doneCount: 1 });
+    expect(JSON.stringify(view)).not.toMatch(/correct|explanation|1871/i);
+
+    const result = await expectOk(handInCopy(dependencies, view.attemptId, view.question.id));
+    expect(result).toMatchObject({ status: 'completed', score: 1, maxScore: 4.5, passed: false });
+    expect(await getUnfinished()).toBeUndefined();
+    expect(await answer(view, 'Faux')).toMatchObject(failsWith('attempt/not_in_progress'));
+  });
+
+  it('resumes the copy whatever the mode asked for', async () => {
+    const view = await open(await exam(), 1);
+    await expectOk(pausePlaying(dependencies, view.attemptId));
+
+    expect(await play('training')).toEqual(view);
+  });
+});
+
 describe('resuming', () => {
+  it('starts nothing when there is nothing to resume', async () => {
+    expect(await playSeries(dependencies, seriesId)).toMatchObject(failsWith('attempt/not_found'));
+    expect(await getUnfinished()).toBeUndefined();
+  });
+
   it.each([
     ['a pause', true],
     ['a sudden closure', false],
@@ -162,7 +274,11 @@ describe('resuming', () => {
     if (isPaused) {
       await expectOk(pausePlaying(dependencies, first.attemptId));
     }
-    expect(await isUnfinished()).toBe(true);
+    expect(await getUnfinished()).toMatchObject({
+      mode: 'classic',
+      doneCount: 1,
+      questionCount: 3,
+    });
 
     expect(await play()).toEqual(answered);
   });
@@ -183,18 +299,18 @@ describe('resuming', () => {
 
     await expectOk(abandonPlaying(dependencies, attemptId));
 
-    expect(await isUnfinished()).toBe(false);
+    expect(await getUnfinished()).toBeUndefined();
     expect((await play()).attemptId).not.toBe(attemptId);
   });
 });
 
 describe('refusals', () => {
   it('refuses a missing or archived series', async () => {
-    expect(await playSeries(dependencies, 'unknown')).toMatchObject(
+    expect(await playSeries(dependencies, 'unknown', 'classic')).toMatchObject(
       failsWith('attempt/series_unavailable'),
     );
     await expectOk(archiveItem(dependencies, { kind: 'series', id: seriesId }));
-    expect(await playSeries(dependencies, seriesId)).toMatchObject(
+    expect(await playSeries(dependencies, seriesId, 'classic')).toMatchObject(
       failsWith('attempt/series_unavailable'),
     );
   });
@@ -226,7 +342,10 @@ describe('refusals', () => {
   it('reports a storage failure', async () => {
     store.failure = storeFailure;
 
-    expect(await playSeries(dependencies, seriesId)).toEqual({ ok: false, error: storeFailure });
+    expect(await playSeries(dependencies, seriesId, 'classic')).toEqual({
+      ok: false,
+      error: storeFailure,
+    });
   });
 
   it('does not hide a damaged database', async () => {
@@ -237,6 +356,8 @@ describe('refusals', () => {
       return { ok: true, value: undefined };
     });
 
-    await expect(playSeries(dependencies, seriesId)).rejects.toThrow('Played version not found');
+    await expect(playSeries(dependencies, seriesId, 'classic')).rejects.toThrow(
+      'Played version not found',
+    );
   });
 });

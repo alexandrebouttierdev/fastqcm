@@ -31,11 +31,11 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
     <form
       onSubmit={handleSubmit}
       aria-labelledby="import-title"
-      className="mt-4 border border-slate-400 p-4"
+      className="rounded-3xl border-2 border-line bg-surface p-5"
     >
-      <h3 id="import-title" className="font-bold wrap-anywhere">
+      <h2 id="import-title" className="text-2xl">
         {title}
-      </h3>
+      </h2>
       <p>
         {questions.length} question{questions.length > 1 && 's'} · {difficultyLabels[difficulty]}
       </p>
@@ -67,8 +67,8 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
         suggestions={subthemes.map(({ subtheme }) => subtheme.name)}
       />
 
-      <div className="mt-4 flex flex-wrap gap-3">
-        <Button type="submit" disabled={isBusy}>
+      <div className="mt-5 flex flex-wrap gap-4">
+        <Button type="submit" tone="cobalt" disabled={isBusy}>
           {createAction === 'add' ? 'Ajouter' : 'Importer comme copie'}
         </Button>
         {preview.actions.includes('replace') && (
@@ -81,7 +81,7 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
             Remplacer sur place
           </Button>
         )}
-        <Button disabled={isBusy} onClick={onIgnore}>
+        <Button tone="link" disabled={isBusy} onClick={onIgnore}>
           Ignorer
         </Button>
       </div>
@@ -100,7 +100,7 @@ interface NameFieldProps {
 function NameField({ label, value, suggestions, onChange }: NameFieldProps) {
   const listId = `import-${label}`;
   return (
-    <label className="mt-3 block">
+    <label className="mt-3 block font-bold">
       {label}
       <input
         required
@@ -109,7 +109,7 @@ function NameField({ label, value, suggestions, onChange }: NameFieldProps) {
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="mt-1 block min-h-11 w-full rounded border border-slate-400 px-3"
+        className="mt-1 block min-h-13 w-full rounded-2xl border-2 border-muted bg-page px-4 font-normal"
       />
       <datalist id={listId}>
         {suggestions.map((name) => (

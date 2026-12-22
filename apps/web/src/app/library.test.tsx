@@ -77,7 +77,7 @@ describe('LibraryPanel', () => {
 
     expect(screen.queryByRole('form')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Culture' })).toBeVisible();
-    expect(screen.getByRole('listitem')).toHaveTextContent('version 1');
+    expect(screen.getByRole('listitem')).toHaveTextContent(`${title}3 questions · Moyen`);
     expect(services.requestPersistentStorage).toHaveBeenCalledOnce();
 
     await userEvent.click(screen.getByRole('button', { name: `Exporter ${title}` }));
@@ -112,7 +112,8 @@ describe('LibraryPanel', () => {
     await choose(toFile(withTitle('Titre corrigé')));
     await save('Importer comme copie', 'culture', 'Autres');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: 'Culture' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Autres' })).toBeVisible();
   });
 
   it('shows the warnings of a file', async () => {

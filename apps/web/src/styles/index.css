@@ -1,1 +1,116 @@
 @import 'tailwindcss';
+/* Polices incluses dans l'application : aucun service tiers, et le jeu reste identique hors ligne. */
+@import '@fontsource-variable/gabarito';
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+
+/* Couleurs du jeu, identiques dans les deux thèmes. Le texte posé dessus est `night` ou blanc. */
+@theme static {
+  --font-sans: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  --font-display: 'Gabarito Variable', 'Trebuchet MS', sans-serif;
+
+  --color-night: #1a1b3a;
+  --color-cobalt: #2f5bff;
+  --color-cobalt-edge: #1d3cb8;
+  --color-cobalt-deep: #152c8c;
+  --color-rose: #ff7391;
+  --color-rose-edge: #d43f66;
+  --color-sky: #55bdff;
+  --color-sky-edge: #1f86cc;
+  --color-sun: #ffcb3d;
+  --color-sun-edge: #d69a00;
+  --color-mint: #3dd9a2;
+  --color-mint-edge: #149c6e;
+
+  --animate-rise: rise 0.22s ease-out;
+  --animate-hop: hop 0.7s ease-in-out 2;
+
+  @keyframes rise {
+    from {
+      transform: translateY(40%);
+    }
+  }
+  @keyframes hop {
+    40% {
+      transform: translateY(-14px);
+    }
+  }
+}
+
+/* Couleurs de surface, qui changent avec le thème de l'appareil. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ko: var(--ko);
+  --color-ko-soft: var(--ko-soft);
+  --color-exam: var(--exam);
+  --color-exam-edge: var(--exam-edge);
+  --color-exam-current: var(--exam-current);
+}
+
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --ink: #1a1b3a;
+  --muted: #565a78;
+  --line: #d3d9eb;
+  --ok: #07694c;
+  --ok-soft: #cff7e4;
+  --ko: #a8154a;
+  --ko-soft: #ffdde5;
+  --exam: #ffcb3d;
+  --exam-edge: #d69a00;
+  --exam-current: #ffcb3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #131428;
+    --surface: #23254a;
+    --ink: #f3f4ff;
+    --muted: #b7bbda;
+    --line: #454a7c;
+    --ok: #6fe8be;
+    --ok-soft: #17483f;
+    --ko: #ffa6bc;
+    --ko-soft: #5a2140;
+    --exam: #131428;
+    --exam-edge: #454a7c;
+    --exam-current: #5b4a12;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-[17px]/snug text-ink;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-extrabold tracking-tight wrap-anywhere;
+  }
+  :focus-visible {
+    outline: 3px solid currentcolor;
+    outline-offset: 3px;
+  }
+  /* Titres et messages qui reçoivent le focus pour guider la lecture, sans être actionnables. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+}
+
+/* Bouton en relief : `--edge` est la couleur de sa tranche, il s'enfonce quand on appuie. */
+@utility relief {
+  box-shadow: 0 6px 0 var(--edge);
+
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--edge);
+  }
+}

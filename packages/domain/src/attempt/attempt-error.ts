@@ -6,6 +6,8 @@ export type AttemptErrorCode =
   | 'attempt/not_in_progress'
   | 'attempt/already_ended'
   | 'attempt/not_current_question'
+  | 'attempt/unknown_question'
+  | 'attempt/not_allowed_in_mode'
   | 'attempt/already_answered'
   | 'attempt/no_selection';
 

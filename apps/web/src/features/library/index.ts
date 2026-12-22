@@ -1,2 +1,2 @@
-export { LibraryPanel } from './components/LibraryPanel';
+export { LibraryPanel, type PlayRequest } from './components/LibraryPanel';
 export type { LibraryServices } from './hooks/useLibrary';

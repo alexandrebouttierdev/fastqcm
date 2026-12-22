@@ -1,5 +1,23 @@
-import type { Difficulty, Result, Series, SeriesVersion, Subtheme, Theme } from '@fastqcm/domain';
+import type {
+  Attempt,
+  AttemptMode,
+  Difficulty,
+  Result,
+  Series,
+  SeriesVersion,
+  Subtheme,
+  Theme,
+} from '@fastqcm/domain';
 import type { LibraryDependencies, LibraryReader, LibraryStoreError } from './library-store.ts';
+
+/** Partie en cours ou en pause. */
+export interface UnfinishedAttempt {
+  readonly mode: AttemptMode;
+  /** Questions répondues en examen, déjà quittées dans les autres modes. */
+  readonly doneCount: number;
+  readonly questionCount: number;
+  readonly updatedAt: string;
+}
 
 export interface SeriesSummary {
   readonly id: string;
@@ -11,8 +29,7 @@ export interface SeriesSummary {
   readonly updatedAt: string;
   /** Vrai si la série, son sous-thème ou son thème est archivé. */
   readonly isHidden: boolean;
-  /** Vrai si une partie est en cours ou en pause. */
-  readonly hasUnfinishedAttempt: boolean;
+  readonly unfinishedAttempt?: UnfinishedAttempt;
 }
 
 export interface SubthemeBranch {
@@ -80,7 +97,7 @@ export async function summarizeSeries(
   const subthemes = await reader.listSubthemes();
   const themes = await reader.listThemes();
   const attempts = await reader.listUnfinishedAttempts();
-  const playedSeriesIds = new Set(attempts.map(({ seriesId }) => seriesId));
+  const attemptsBySeriesId = new Map(attempts.map((attempt) => [attempt.seriesId, attempt]));
   const versionsById = new Map(versions.map((version) => [version.id, version]));
   const openThemeIds = new Set(themes.filter((theme) => !isArchived(theme)).map(({ id }) => id));
   const openSubthemeIds = new Set(
@@ -92,13 +109,14 @@ export async function summarizeSeries(
   return allSeries
     .flatMap((series) => {
       const version = versionsById.get(series.currentVersionId);
+      const attempt = attemptsBySeriesId.get(series.id);
       return version === undefined
         ? []
         : [
             {
               ...toSummary(series, version),
               isHidden: isArchived(series) || !openSubthemeIds.has(series.subthemeId),
-              hasUnfinishedAttempt: playedSeriesIds.has(series.id),
+              ...(attempt !== undefined && { unfinishedAttempt: toUnfinishedAttempt(attempt) }),
             },
           ];
     })
@@ -114,6 +132,16 @@ function toSummary(series: Series, version: SeriesVersion) {
     questionCount: version.questionCount,
     versionNumber: version.versionNumber,
     updatedAt: series.updatedAt,
+  };
+}
+
+function toUnfinishedAttempt({ mode, questions, position, updatedAt }: Attempt): UnfinishedAttempt {
+  const answered = questions.filter(({ selectedAnswerIds }) => selectedAnswerIds.length > 0);
+  return {
+    mode,
+    doneCount: mode === 'exam' ? answered.length : position,
+    questionCount: questions.length,
+    updatedAt,
   };
 }
 

@@ -16,6 +16,8 @@
     "@fastqcm/data": "workspace:*",
     "@fastqcm/domain": "workspace:*",
     "@fastqcm/json-contract": "workspace:*",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "workbox-window": "^7.4.1",

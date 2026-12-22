@@ -1,4 +1,4 @@
-import type { CorrectedQuestion } from '@fastqcm/application';
+import type { CorrectedQuestion, PresentedQuestion } from '@fastqcm/application';
 
 export const outcomeLabels: Readonly<Record<CorrectedQuestion['outcome'], string>> = {
   correct: 'Correcte',
@@ -12,6 +12,7 @@ const changedElsewhere =
 
 const errorLabels: Readonly<Record<string, string>> = {
   'attempt/series_unavailable': 'Cette série n’est plus disponible.',
+  'attempt/not_found': changedElsewhere,
   'attempt/not_in_progress': changedElsewhere,
   'attempt/already_ended': changedElsewhere,
   'attempt/not_current_question': changedElsewhere,
@@ -38,4 +39,22 @@ export function formatDuration(milliseconds: number): string {
   return minutes === 0
     ? `${String(seconds)} s`
     : `${String(minutes)} min ${String(seconds % 60)} s`;
+}
+
+export function toLetter(index: number): string {
+  return String.fromCharCode(65 + index);
+}
+
+const TILE_COUNT = 4;
+const TILE_TEXT_LENGTH = 40;
+
+/** Les grandes tuiles sont réservées aux réponses courtes ; les autres se lisent mieux en liste. */
+export function fitsInTiles({ answers }: Pick<PresentedQuestion, 'answers'>): boolean {
+  return (
+    answers.length <= TILE_COUNT && answers.every(({ text }) => text.length <= TILE_TEXT_LENGTH)
+  );
+}
+
+export function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${String(count)} ${count > 1 ? plural : singular}`;
 }

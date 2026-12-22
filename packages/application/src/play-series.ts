@@ -4,21 +4,21 @@ import {
   answerQuestion,
   AttemptError,
   err,
-  getElapsedMs,
+  flagQuestion,
+  goToQuestion,
   ok,
   pauseAttempt,
   resumeAttempt,
-  scorePlayedAttempt,
   startAttempt,
+  submitExam,
   type Attempt,
-  type QuestionOutcome,
-  type QuestionType,
+  type AttemptMode,
   type Random,
   type Result,
   type ScoringError,
   type SeriesContent,
-  type SeriesQuestion,
 } from '@fastqcm/domain';
+import { toView, type AttemptView } from './attempt-view.ts';
 import type {
   LibraryDependencies,
   LibraryReader,
@@ -31,97 +31,75 @@ export interface AttemptDependencies extends LibraryDependencies {
   readonly random: Random;
 }
 
-/** Question présentée. Elle ne dit pas quelles réponses sont bonnes : la correction vient à la fin. */
-export interface PresentedQuestion {
-  readonly id: string;
-  readonly type: QuestionType;
-  readonly text: string;
-  readonly answers: readonly { readonly id: string; readonly text: string }[];
-  /** Réponses déjà validées ; vide tant que la question est sans réponse. */
-  readonly selectedAnswerIds: readonly string[];
-}
-
-export interface AttemptInProgress {
-  readonly status: 'in_progress';
-  readonly attemptId: string;
-  readonly title: string;
-  /** À partir de 1. */
-  readonly questionNumber: number;
-  readonly questionCount: number;
-  readonly question: PresentedQuestion;
-  /** La série prévoit un chronomètre, que le mode classique n'applique pas (ADR-0016). */
-  readonly ignoresTimer: boolean;
-}
-
-export interface CorrectedQuestion {
-  readonly id: string;
-  readonly text: string;
-  readonly outcome: QuestionOutcome;
-  readonly score: number;
-  readonly maxScore: number;
-  readonly answers: readonly {
-    readonly id: string;
-    readonly text: string;
-    readonly isCorrect: boolean;
-    readonly isSelected: boolean;
-  }[];
-  /** Absente si la question n'en a pas ou si la série les masque. */
-  readonly explanation?: string;
-}
-
-export interface AttemptResult {
-  readonly status: 'completed';
-  readonly attemptId: string;
-  readonly title: string;
-  readonly score: number;
-  readonly maxScore: number;
-  readonly percentage: number;
-  readonly passThreshold: number;
-  readonly passed: boolean;
-  readonly elapsedMs: number;
-  /** Dans l'ordre présenté pendant la partie. */
-  readonly questions: readonly CorrectedQuestion[];
-}
-
-export type AttemptView = AttemptInProgress | AttemptResult;
-
 type AttemptOutcome<TValue> = Promise<
   Result<TValue, AttemptError | ScoringError | LibraryStoreError>
 >;
 
+export interface SeriesPresentation {
+  readonly title: string;
+  readonly questionCount: number;
+  readonly passThreshold: number;
+  /** La série prévoit un chronomètre, qu'aucun mode développé n'applique (ADR-0017). */
+  readonly ignoresTimer: boolean;
+}
+
+/** Ce qu'il faut savoir de la version courante avant de choisir un mode. */
+export function presentSeries(
+  { store }: Pick<AttemptDependencies, 'store'>,
+  seriesId: string,
+): AttemptOutcome<SeriesPresentation> {
+  // Une lecture seule ne peut pas renvoyer de refus : `write` le permet, sans rien écrire ici.
+  return store.write(async (reader) => {
+    const versionId = await findPlayableVersionId(reader, seriesId);
+    if (versionId === undefined) {
+      return err(new AttemptError('attempt/series_unavailable'));
+    }
+    const { title, questions, passThreshold, timer } = await getPlayedContent(reader, versionId);
+    return ok({
+      title,
+      questionCount: questions.length,
+      passThreshold,
+      ignoresTimer: timer.mode !== 'none',
+    });
+  });
+}
+
 /**
- * Reprend la partie en cours de la série, ou en commence une sur sa version courante. Une série n'a
- * qu'une partie en cours : répéter l'appel n'en crée pas d'autre.
+ * Reprend la partie en cours de la série, quel que soit son mode, ou en commence une dans le mode
+ * demandé sur la version courante. Une série n'a qu'une partie en cours : répéter l'appel n'en crée
+ * pas d'autre. Sans mode, l'appel ne fait que reprendre.
  */
 export function playSeries(
   { store, generateId, now, random }: AttemptDependencies,
   seriesId: string,
+  mode?: AttemptMode,
 ): AttemptOutcome<AttemptView> {
   return store.write(async (writer) => {
-    const series = await writer.getSeries(seriesId);
-    const [summary] = series === undefined ? [] : await summarizeSeries(writer, [series]);
-    if (series === undefined || summary === undefined || summary.isHidden) {
+    const currentVersionId = await findPlayableVersionId(writer, seriesId);
+    if (currentVersionId === undefined) {
       return err(new AttemptError('attempt/series_unavailable'));
     }
     const unfinished = (await writer.listUnfinishedAttempts()).find(
       (attempt) => attempt.seriesId === seriesId,
     );
-    const versionId = unfinished?.seriesVersionId ?? series.currentVersionId;
-    const content = await getPlayedContent(writer, versionId);
-    const attempt =
-      unfinished === undefined
-        ? ok(
-            startAttempt({
-              id: generateId(),
-              seriesId,
-              seriesVersionId: versionId,
-              content,
-              random,
-              now: now(),
-            }),
-          )
-        : resumeAttempt(unfinished, now());
-    return save(writer, attempt, content);
+    if (unfinished !== undefined) {
+      const content = await getPlayedContent(writer, unfinished.seriesVersionId);
+      return save(writer, resumeAttempt(unfinished, now()), content);
+    }
+    if (mode === undefined) {
+      return err(new AttemptError('attempt/not_found'));
+    }
+    const content = await getPlayedContent(writer, currentVersionId);
+    const attempt = startAttempt({
+      id: generateId(),
+      seriesId,
+      seriesVersionId: currentVersionId,
+      mode,
+      content,
+      random,
+      now: now(),
+    });
+    return save(writer, ok(attempt), content);
   });
 }
 
@@ -143,6 +121,39 @@ export function leaveQuestion(
 ): AttemptOutcome<AttemptView> {
   return updateAttempt(dependencies, attemptId, (attempt, content, now) =>
     advanceAttempt(attempt, { questionId, content, now }),
+  );
+}
+
+/** Examen : ouvre une autre question. */
+export function openQuestion(
+  dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
+  attemptId: string,
+  input: { readonly questionId: string; readonly targetQuestionId: string },
+): AttemptOutcome<AttemptView> {
+  return updateAttempt(dependencies, attemptId, (attempt, _content, now) =>
+    goToQuestion(attempt, { ...input, now }),
+  );
+}
+
+/** Examen : marque la question « à revoir », ou retire la marque. */
+export function flagForReview(
+  dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
+  attemptId: string,
+  input: { readonly questionId: string; readonly isFlagged: boolean },
+): AttemptOutcome<AttemptView> {
+  return updateAttempt(dependencies, attemptId, (attempt, _content, now) =>
+    flagQuestion(attempt, { ...input, now }),
+  );
+}
+
+/** Examen : rend la copie et termine la partie. */
+export function handInCopy(
+  dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
+  attemptId: string,
+  questionId: string,
+): AttemptOutcome<AttemptView> {
+  return updateAttempt(dependencies, attemptId, (attempt, content, now) =>
+    submitExam(attempt, { questionId, content, now }),
   );
 }
 
@@ -207,9 +218,17 @@ async function save(
     return attempt;
   }
   await writer.putAttempt(attempt.value);
-  return attempt.value.status === 'completed'
-    ? toResult(attempt.value, content)
-    : ok(toProgress(attempt.value, content));
+  return toView(attempt.value, content);
+}
+
+/** Version courante d'une série présente et visible. */
+async function findPlayableVersionId(
+  reader: LibraryReader,
+  seriesId: string,
+): Promise<string | undefined> {
+  const series = await reader.getSeries(seriesId);
+  const [summary] = series === undefined ? [] : await summarizeSeries(reader, [series]);
+  return summary === undefined || summary.isHidden ? undefined : series?.currentVersionId;
 }
 
 /** Une version n'est jamais supprimée : son absence est une base endommagée, pas un refus. */
@@ -219,87 +238,4 @@ async function getPlayedContent(reader: LibraryReader, versionId: string): Promi
     throw new Error('Played version not found');
   }
   return content;
-}
-
-function toProgress(attempt: Attempt, content: SeriesContent): AttemptInProgress {
-  const [presented] = present(attempt.questions.slice(attempt.position), content);
-  if (presented === undefined) {
-    throw new Error('Presented question not found');
-  }
-  const { question, answers, selectedAnswerIds } = presented;
-  return {
-    status: 'in_progress',
-    attemptId: attempt.id,
-    title: content.title,
-    questionNumber: attempt.position + 1,
-    questionCount: attempt.questions.length,
-    question: {
-      id: question.id,
-      type: question.type,
-      text: question.text,
-      answers: answers.map(({ id, text }) => ({ id, text })),
-      selectedAnswerIds,
-    },
-    ignoresTimer: content.timer.mode !== 'none',
-  };
-}
-
-function toResult(attempt: Attempt, content: SeriesContent): Result<AttemptResult, ScoringError> {
-  const scored = scorePlayedAttempt(attempt, content);
-  if (!scored.ok) {
-    return scored;
-  }
-  const { score, maxScore, percentage, passed, questions } = scored.value;
-  const scores = new Map(questions.map((question) => [question.questionId, question]));
-
-  return ok({
-    status: 'completed',
-    attemptId: attempt.id,
-    title: content.title,
-    score,
-    maxScore,
-    percentage,
-    passThreshold: content.passThreshold,
-    passed,
-    elapsedMs: getElapsedMs(attempt),
-    questions: present(attempt.questions, content).flatMap(
-      ({ question, answers, selectedAnswerIds }) => {
-        const questionScore = scores.get(question.id);
-        return questionScore === undefined
-          ? []
-          : {
-              id: question.id,
-              text: question.text,
-              outcome: questionScore.outcome,
-              score: questionScore.score,
-              maxScore: questionScore.maxScore,
-              answers: answers.map(({ id, text, isCorrect }) => ({
-                id,
-                text,
-                isCorrect,
-                isSelected: selectedAnswerIds.includes(id),
-              })),
-              ...(content.showExplanations &&
-                question.explanation !== undefined && { explanation: question.explanation }),
-            };
-      },
-    ),
-  });
-}
-
-/** Associe l'ordre enregistré aux textes de la version jouée. */
-function present(played: Attempt['questions'], content: SeriesContent) {
-  const questions = new Map(content.questions.map((question) => [question.id, question]));
-  return played.flatMap(({ questionId, answerIds, selectedAnswerIds }) => {
-    const question = questions.get(questionId);
-    return question === undefined
-      ? []
-      : { question, answers: orderAnswers(question, answerIds), selectedAnswerIds };
-  });
-}
-
-function orderAnswers({ answers }: SeriesQuestion, answerIds: readonly string[]) {
-  return answers.toSorted(
-    (left, right) => answerIds.indexOf(left.id) - answerIds.indexOf(right.id),
-  );
 }

@@ -1,103 +1,165 @@
-import type { AttemptInProgress } from '@fastqcm/application';
+import type { SequentialAttempt } from '@fastqcm/application';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { fitsInTiles } from '../labels';
+import { AnswerRow, AnswerTile, type AnswerState } from './AnswerOption';
+import { CorrectionPanel } from './CorrectionPanel';
+import { IconButton } from './IconButton';
 
 export interface QuestionViewProps {
-  readonly attempt: AttemptInProgress;
+  readonly attempt: SequentialAttempt;
   readonly isBusy: boolean;
   readonly onAnswer: (answerIds: readonly string[]) => void;
+  readonly onNext: () => void;
   readonly onLeave: () => void;
 }
 
-export function QuestionView({ attempt, isBusy, onAnswer, onLeave }: QuestionViewProps) {
-  const { question, questionNumber, questionCount } = attempt;
+/** Modes classique et entraînement : une question à la fois, réponse définitive. */
+export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: QuestionViewProps) {
+  const { mode, question, questionNumber, questionCount, correction } = attempt;
   const [checkedIds, setCheckedIds] = useState<readonly string[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const answeredRef = useRef<HTMLParagraphElement>(null);
+  const isClassic = mode === 'classic';
+  const isMultiple = question.type === 'multiple_choice';
   const isAnswered = question.selectedAnswerIds.length > 0;
   const nextLabel = questionNumber === questionCount ? 'Voir le résultat' : 'Suivante';
-  const leaveLabel = isAnswered ? nextLabel : 'Passer sans répondre';
 
   // Le bouton utilisé disparaît : le clavier et le lecteur d'écran suivent la partie.
   useEffect(() => {
     (isAnswered ? answeredRef : headingRef).current?.focus();
   }, [isAnswered]);
 
+  const pick = (id: string) => {
+    if (!isMultiple) {
+      onAnswer([id]);
+    } else {
+      setCheckedIds((ids) =>
+        ids.includes(id) ? ids.filter((checkedId) => checkedId !== id) : [...ids, id],
+      );
+    }
+  };
+  const heading = (
+    <h1
+      id="question-text"
+      ref={headingRef}
+      tabIndex={-1}
+      className={
+        isClassic
+          ? 'max-w-3xl text-[32px]/tight text-balance whitespace-pre-wrap md:text-5xl/tight'
+          : 'text-[25px]/tight whitespace-pre-wrap'
+      }
+    >
+      {question.text}
+    </h1>
+  );
+  const hint = isMultiple && <p className="mt-2">Plusieurs réponses possibles</p>;
+  const hasTiles = isClassic && fitsInTiles(question);
+
   return (
     <>
-      <p className="mt-4">
-        Question {questionNumber} sur {questionCount}
-      </p>
-      <h2
-        id="question-text"
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-1 text-lg font-semibold whitespace-pre-wrap wrap-anywhere"
-      >
-        {question.text}
-      </h2>
-
-      {question.type === 'multiple_choice' ? (
-        <fieldset aria-labelledby="question-text" disabled={isAnswered || isBusy} className="mt-4">
-          <p>Plusieurs réponses possibles.</p>
-          {question.answers.map(({ id, text }) => (
-            <label key={id} className="mt-2 flex min-h-11 gap-3 border border-slate-400 p-3">
-              <input
-                type="checkbox"
-                checked={(isAnswered ? question.selectedAnswerIds : checkedIds).includes(id)}
-                onChange={(event) => {
-                  setCheckedIds(
-                    event.target.checked
-                      ? [...checkedIds, id]
-                      : checkedIds.filter((checkedId) => checkedId !== id),
-                  );
-                }}
-              />
-              <span className="whitespace-pre-wrap wrap-anywhere">{text}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        // Des boutons, et non des boutons radio : une flèche du clavier y validerait la réponse.
-        <ul aria-labelledby="question-text" className="mt-4">
-          {question.answers.map(({ id, text }) => (
-            <li key={id} className="mt-2">
-              <button
-                type="button"
-                aria-pressed={question.selectedAnswerIds.includes(id)}
-                disabled={isAnswered || isBusy}
-                onClick={() => {
-                  onAnswer([id]);
-                }}
-                className="min-h-11 w-full border border-slate-400 p-3 text-left whitespace-pre-wrap wrap-anywhere enabled:hover:bg-slate-100 aria-pressed:border-slate-900 aria-pressed:bg-slate-200 aria-pressed:font-semibold"
-              >
-                {text}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {isAnswered && (
-        <p ref={answeredRef} tabIndex={-1} className="mt-4">
-          Réponse enregistrée.
+      <header className="-mx-2 flex items-center gap-2.5">
+        <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
+        <ProgressBar
+          value={questionNumber - 1}
+          max={questionCount}
+          tone={isClassic ? 'sun' : 'mint'}
+        />
+        <p className="mr-2 font-display text-[19px] font-extrabold">
+          <span className="sr-only">
+            Question {questionNumber} sur {questionCount}
+          </span>
+          <span aria-hidden="true">
+            {questionNumber}/{questionCount}
+          </span>
         </p>
+      </header>
+
+      {isClassic ? (
+        <div className="flex min-h-44 flex-1 flex-col items-center justify-center rounded-[30px] bg-white p-6 text-center text-night shadow-[0_8px_0_var(--color-cobalt-edge)]">
+          {heading}
+          {hint}
+        </div>
+      ) : (
+        <MascotSpeech mood="thinking">
+          {heading}
+          {hint}
+        </MascotSpeech>
       )}
-      <div className="mt-4 flex flex-wrap gap-3">
-        {question.type === 'multiple_choice' && !isAnswered && (
-          <Button
-            disabled={isBusy || checkedIds.length === 0}
-            onClick={() => {
-              onAnswer(checkedIds);
-            }}
-          >
-            Valider
+
+      <ul
+        aria-labelledby="question-text"
+        className={hasTiles ? 'mt-1 grid grid-cols-2 gap-x-3 gap-y-5' : 'mt-1 flex flex-col gap-3'}
+      >
+        {question.answers.map(({ id, text }, index) => {
+          const option = {
+            index,
+            text,
+            isSelected: (isAnswered ? question.selectedAnswerIds : checkedIds).includes(id),
+            isLocked: isAnswered || isBusy,
+            onPick: () => {
+              pick(id);
+            },
+          };
+          const corrected = correction?.answers.find((answer) => answer.id === id);
+          return (
+            <li key={id} className="flex">
+              {hasTiles ? (
+                <AnswerTile {...option} isLocked={isAnswered} />
+              ) : (
+                <AnswerRow {...option} isMultiple={isMultiple} {...describeCorrection(corrected)} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {correction !== undefined ? (
+        <CorrectionPanel
+          correction={correction}
+          nextLabel={nextLabel}
+          isBusy={isBusy}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="mt-auto flex flex-col gap-3 pt-2">
+          {isAnswered && (
+            <p ref={answeredRef} tabIndex={-1} className="text-center">
+              Réponse enregistrée.
+            </p>
+          )}
+          {isMultiple && !isAnswered && (
+            <Button
+              tone={isClassic ? 'white' : 'cobalt'}
+              isWide
+              disabled={isBusy || checkedIds.length === 0}
+              onClick={() => {
+                onAnswer(checkedIds);
+              }}
+            >
+              Valider
+            </Button>
+          )}
+          <Button tone={isAnswered ? 'white' : 'link'} isWide disabled={isBusy} onClick={onNext}>
+            {isAnswered ? nextLabel : 'Passer sans répondre'}
           </Button>
-        )}
-        <Button disabled={isBusy} onClick={onLeave}>
-          {leaveLabel}
-        </Button>
-      </div>
+        </div>
+      )}
     </>
   );
+}
+
+function describeCorrection(
+  answer: { readonly isCorrect: boolean; readonly isSelected: boolean } | undefined,
+): { readonly state?: AnswerState; readonly note?: string } {
+  if (answer?.isCorrect === true) {
+    return { state: 'right', note: answer.isSelected ? 'Bien vu' : 'Bonne réponse' };
+  }
+  return answer?.isSelected === true
+    ? { state: 'wrong', note: 'Votre réponse' }
+    : answer === undefined
+      ? {}
+      : { state: 'idle' };
 }

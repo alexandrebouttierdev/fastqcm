@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react';
+import { Mascot, type MascotMood } from './Mascot';
+
+export interface MascotSpeechProps {
+  readonly mood: MascotMood;
+  readonly children: ReactNode;
+}
+
+/** La mascotte et sa bulle de parole. */
+export function MascotSpeech({ mood, children }: MascotSpeechProps) {
+  return (
+    <div className="flex items-center gap-4">
+      <Mascot mood={mood} />
+      <div className="relative min-w-0 flex-1 rounded-3xl border-2 border-line bg-surface px-4 py-3 text-ink">
+        <span
+          aria-hidden="true"
+          className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-line bg-surface"
+        />
+        {children}
+      </div>
+    </div>
+  );
+}

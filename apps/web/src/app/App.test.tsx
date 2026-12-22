@@ -61,10 +61,11 @@ describe('App', () => {
     serviceWorker.update.mockReset().mockResolvedValue();
   });
 
-  it('renders the technical screen without update prompt', async () => {
+  it('renders the home screen without update prompt', async () => {
     renderApp();
 
     expect(await screen.findByText('Disponible')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'FastQcm' })).toBeVisible();
     expect(screen.queryByText('Une nouvelle version est disponible.')).toBeNull();
   });
 

@@ -55,7 +55,7 @@ afterEach(async () => {
   await database.delete();
 });
 
-async function openAttempt(action = 'Jouer') {
+function renderApp() {
   render(
     <StrictMode>
       <App
@@ -72,47 +72,96 @@ async function openAttempt(action = 'Jouer') {
       />
     </StrictMode>,
   );
-  await userEvent.click(await screen.findByRole('button', { name: `${action} ${title}` }));
-  await screen.findByText(/^Question \d sur 3$/);
 }
 
-const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+type ModeName = 'Classique' | 'Examen' | 'Entraînement';
 
-describe('AttemptPanel', () => {
+async function openAttempt(mode: ModeName = 'Classique') {
+  renderApp();
+  await userEvent.click(await screen.findByRole('button', { name: `Jouer ${title}` }));
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${mode}`) }));
+  await screen.findByText('Question 1 sur 3');
+}
+
+const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+const isPressed = (name: string) =>
+  waitFor(() => {
+    expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  });
+const isNotPressed = (name: string) =>
+  waitFor(() => {
+    expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+async function quit() {
+  await click('Quitter la partie');
+  expect(screen.getByRole('button', { name: 'Continuer la partie' })).toHaveFocus();
+  await click('Quitter et reprendre plus tard');
+}
+
+describe('choosing a mode', () => {
+  it('presents the series, then starts nothing until a mode is chosen', async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: `Jouer ${title}` }));
+
+    expect(await screen.findByRole('heading', { name: title })).toHaveFocus();
+    expect(screen.getByText(/^3 questions · seuil/)).toHaveTextContent('66,67');
+    expect(screen.getByText(/chronomètre de cette série n’est pas appliqué/)).toBeVisible();
+    expect(screen.queryByText(updateText)).toBeNull();
+
+    await click('Retour à la bibliothèque');
+    expect(await screen.findByRole('button', { name: `Jouer ${title}` })).toBeVisible();
+    expect(await database.attempts.count()).toBe(0);
+  });
+
+  it('explains why a series cannot be opened', async () => {
+    const failure = new AppError('library_store/failed');
+    renderApp();
+    const play = await screen.findByRole('button', { name: `Jouer ${title}` });
+    vi.spyOn(services.attempts.store, 'write').mockResolvedValue(err(failure));
+    await userEvent.click(play);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    });
+    expect(services.onError).toHaveBeenCalledWith(failure);
+    expect(screen.queryByRole('button', { name: /^Classique/ })).toBeNull();
+  });
+});
+
+describe('classic mode', () => {
   it('plays a series up to its corrected result', async () => {
     await openAttempt();
-    expect(screen.getByText('Question 1 sur 3')).toBeVisible();
-    expect(screen.getByText(/chronomètre de cette série n’est pas appliqué/)).toBeVisible();
     expect(screen.queryByText(updateText)).toBeNull();
     expect(await database.attempts.count()).toBe(1);
 
     await click('Milan');
-    const confirmation = await screen.findByText('Réponse enregistrée.');
-    expect(confirmation).toHaveFocus();
+    expect(await screen.findByText('Réponse enregistrée.')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Milan', pressed: true })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Rome', pressed: false })).toBeDisabled();
     expect(screen.queryByText(/bonne réponse/i)).toBeNull();
     await click('Suivante');
 
-    expect(await screen.findByText('Question 2 sur 3')).toBeVisible();
-    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+    expect(await screen.findByText('Question 2 sur 3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Valider' })).toBeDisabled();
-    await userEvent.click(screen.getByLabelText('Fer'));
-    await userEvent.click(screen.getByLabelText('Azote'));
-    await userEvent.click(screen.getByLabelText('Oxygène'));
-    await userEvent.click(screen.getByLabelText('Fer'));
+    for (const name of ['Fer', 'Azote', 'Oxygène', 'Fer']) {
+      await click(name);
+    }
     await click('Valider');
     await screen.findByText('Réponse enregistrée.');
-    expect(screen.getByLabelText('Azote')).toBeChecked();
-    expect(screen.getByLabelText('Fer')).not.toBeChecked();
-    expect(screen.getByLabelText('Fer')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Azote', pressed: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Fer', pressed: false })).toBeDisabled();
     await click('Suivante');
 
     await screen.findByText('Question 3 sur 3');
     await click('Passer sans répondre');
 
-    expect(await screen.findByText('Seuil de réussite non atteint')).toBeVisible();
-    expect(screen.getByText('2,5 / 4,5 points (55,56 %)')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Seuil non atteint' })).toHaveFocus();
+    expect(screen.getByText('Points').parentElement).toHaveTextContent('2,5/4,5');
+    expect(screen.getByText('Réussite').parentElement).toHaveTextContent('55,56');
+    expect(screen.getByText('1 correcte, 1 incorrecte, 1 sans réponse')).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Question 1, incorrecte' })).toBeVisible();
     const [first, second, third] = screen.getAllByRole('article');
     if (!first || !second || !third) throw new Error('Missing correction');
     expect(first).toHaveTextContent('Incorrecte');
@@ -134,21 +183,38 @@ describe('AttemptPanel', () => {
     await click('Suivante');
     await screen.findByText('Question 2 sur 3');
 
-    await click('Quitter et reprendre plus tard');
-    await userEvent.click(await screen.findByRole('button', { name: `Reprendre ${title}` }));
+    await quit();
+    expect(await screen.findByText('On reprend ? Partie classique en cours')).toBeVisible();
+    expect(screen.getByText('1/3')).toBeVisible();
+    await click('Reprendre la partie');
 
-    expect(await screen.findByText('Question 2 sur 3')).toBeVisible();
+    expect(await screen.findByText('Question 2 sur 3')).toBeInTheDocument();
     expect(await database.attempts.count()).toBe(1);
+  });
+
+  it('keeps unsaved choices when the player decides to stay', async () => {
+    await openAttempt();
+    await click('Passer sans répondre');
+    await screen.findByText('Question 2 sur 3');
+    await click('Azote');
+
+    await click('Quitter la partie');
+    expect(screen.queryByRole('button', { name: 'Azote' })).toBeNull();
+    await click('Continuer la partie');
+
+    expect(screen.getByRole('button', { name: 'Azote', pressed: true })).toBeVisible();
   });
 
   it('abandons only after a confirmation', async () => {
     await openAttempt();
-    await click('Abandonner');
+    await click('Quitter la partie');
+    await click('Abandonner la partie');
     expect(screen.getByRole('button', { name: 'Continuer la partie' })).toHaveFocus();
     await click('Continuer la partie');
-    expect(screen.getByText('Question 1 sur 3')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Rome' })).toBeEnabled();
 
-    await click('Abandonner');
+    await click('Quitter la partie');
+    await click('Abandonner la partie');
     await click('Confirmer l’abandon');
 
     expect(await screen.findByRole('button', { name: `Jouer ${title}` })).toBeVisible();
@@ -168,9 +234,9 @@ describe('AttemptPanel', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('a changé dans un autre onglet');
     });
     expect(services.onError).not.toHaveBeenCalled();
-    await click('Quitter et reprendre plus tard');
+    await quit();
     await userEvent.click(await screen.findByRole('button', { name: `Reprendre ${title}` }));
-    expect(await screen.findByText('Question 2 sur 3')).toBeVisible();
+    expect(await screen.findByText('Question 2 sur 3')).toBeInTheDocument();
   });
 
   it('keeps the question when an answer cannot be saved', async () => {
@@ -190,23 +256,12 @@ describe('AttemptPanel', () => {
   });
 
   it('can always return to the library when the attempt does not open', async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: `Jouer ${title}` }));
+    const mode = await screen.findByRole('button', { name: /^Classique/ });
     const failure = new Error('defect');
     vi.spyOn(services.attempts.store, 'write').mockRejectedValue(failure);
-    render(
-      <App
-        version="test"
-        environmentName="test"
-        openLocalDatabase={() => Promise.resolve({ ok: true, value: undefined })}
-        libraryServices={{
-          library: services.attempts,
-          requestPersistentStorage: () => Promise.resolve(true),
-          onError: services.onError,
-        }}
-        attemptServices={services}
-        onError={services.onError}
-      />,
-    );
-    await userEvent.click(await screen.findByRole('button', { name: `Jouer ${title}` }));
+    await userEvent.click(mode);
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
@@ -214,5 +269,102 @@ describe('AttemptPanel', () => {
     expect(services.onError).toHaveBeenCalledWith(failure);
     await click('Retour à la bibliothèque');
     expect(await screen.findByRole('button', { name: `Jouer ${title}` })).toBeVisible();
+  });
+});
+
+describe('training mode', () => {
+  it('corrects each answer at once', async () => {
+    await openAttempt('Entraînement');
+    expect(screen.queryByText(/bonne réponse/i)).toBeNull();
+
+    await click('Milan');
+    expect(await screen.findByRole('heading', { name: 'Pas cette fois' })).toHaveFocus();
+    expect(screen.getByText('Rome est la capitale depuis 1871.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Rome Bonne réponse' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Milan Votre réponse' })).toBeDisabled();
+    await click('Suivante');
+
+    await screen.findByText('Question 2 sur 3');
+    await click('Azote');
+    await click('Valider');
+    expect(await screen.findByRole('heading', { name: 'Presque !' })).toBeVisible();
+    expect(screen.getByText('1,25 / 2,5 points')).toBeVisible();
+    await click('Suivante');
+
+    await screen.findByText('Question 3 sur 3');
+    await click('Vrai');
+    expect(await screen.findByRole('heading', { name: 'Bien joué !' })).toBeVisible();
+    await click('Voir le résultat');
+    expect(await screen.findByRole('heading', { name: 'Correction' })).toBeVisible();
+  });
+});
+
+describe('exam mode', () => {
+  it('lets the player move, change and clear answers, then hand in the copy', async () => {
+    await openAttempt('Examen');
+    expect(screen.getByRole('button', { name: 'Question précédente' })).toBeDisabled();
+    await click('Milan');
+    await isPressed('Milan');
+    await click('Rome');
+    await isPressed('Rome');
+    await isNotPressed('Milan');
+    expect(screen.getByRole('button', { name: 'Ma copie : 1/3' })).toBeVisible();
+
+    await click('Question suivante');
+    await screen.findByText('Question 2 sur 3');
+    await click('Azote');
+    await isPressed('Azote');
+    await click('Oxygène');
+    await isPressed('Oxygène');
+    await click('Azote');
+    await isNotPressed('Azote');
+    await click('À revoir');
+    await isPressed('À revoir');
+
+    await click('Ma copie : 2/3');
+    expect(screen.getByRole('heading', { name: 'Ma copie' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 question sans réponse, pour 0 point.1 question à revoir.',
+    );
+    expect(screen.getByRole('button', { name: 'Question 2, répondue, à revoir' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await click('Question 3, sans réponse');
+    await screen.findByText('Question 3 sur 3');
+    expect(screen.getByRole('button', { name: 'Question suivante' })).toBeDisabled();
+    await click('Vrai');
+    await isPressed('Vrai');
+
+    await click('Ma copie : 3/3');
+    expect(screen.getByRole('status')).toHaveTextContent('Toutes les questions ont une réponse.');
+    await click('Rendre ma copie');
+    expect(screen.getByRole('button', { name: 'Continuer l’examen' })).toHaveFocus();
+    expect(await database.attempts.toArray()).toMatchObject([{ status: 'in_progress' }]);
+    await click('Continuer l’examen');
+    await click('Rendre ma copie');
+    await click('Confirmer et rendre ma copie');
+
+    expect(await screen.findByRole('heading', { name: 'Seuil atteint !' })).toBeVisible();
+    expect(screen.getByText('2 correctes, 1 partielle')).toBeVisible();
+    await click('Lire la correction');
+    expect(screen.getByRole('heading', { name: 'Correction' })).toHaveFocus();
+  });
+
+  it('resumes the copy after a pause', async () => {
+    await openAttempt('Examen');
+    await click('Rome');
+    await isPressed('Rome');
+    await click('Ma copie : 1/3');
+    await click('Revenir à la question 1');
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Ma copie' })).toBeNull();
+    });
+
+    await quit();
+    expect(await screen.findByText('On reprend ? Examen en cours')).toBeVisible();
+    await click('Reprendre la partie');
+
+    expect(await screen.findByRole('button', { name: 'Rome', pressed: true })).toBeEnabled();
   });
 });

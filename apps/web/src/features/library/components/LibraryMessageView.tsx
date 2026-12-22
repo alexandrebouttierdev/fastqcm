@@ -7,8 +7,11 @@ export function LibraryMessageView({ message }: { readonly message: LibraryMessa
   const issues = message?.issues ?? [];
 
   return (
-    <div role={message?.kind === 'error' ? 'alert' : 'status'} className="mt-4">
-      {message !== undefined && <p className="font-semibold">{message.text}</p>}
+    <div
+      role={message?.kind === 'error' ? 'alert' : 'status'}
+      className={`rounded-2xl px-4 py-3 empty:-mb-5 empty:p-0 ${message?.kind === 'error' ? 'bg-ko-soft' : 'bg-ok-soft'}`}
+    >
+      {message !== undefined && <p className="font-bold">{message.text}</p>}
       {issues.length > 0 && (
         <ul className="mt-2 list-disc pl-6">
           {issues.slice(0, DISPLAYED_ISSUES).map(({ code, path }, index) => (

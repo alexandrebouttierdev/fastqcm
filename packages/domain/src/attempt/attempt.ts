@@ -6,17 +6,24 @@ import { ScoringError } from '../scoring/scoring-error.ts';
 import { AttemptError } from './attempt-error.ts';
 import { shuffle, type Random } from './shuffle.ts';
 
-/** Seul mode développé. Les règles de ce fichier sont les siennes (ADR-0016). */
-export type AttemptMode = 'classic';
+/**
+ * - `classic` et `training` : une question à la fois, sans retour ; réponses définitives.
+ * - `exam` : navigation libre et réponses modifiables jusqu'à la remise de la copie.
+ *
+ * Classique et entraînement ne diffèrent que par le moment de la correction (ADR-0016, ADR-0017).
+ */
+export type AttemptMode = 'classic' | 'exam' | 'training';
 export type AttemptStatus = 'in_progress' | 'paused' | 'completed' | 'abandoned';
 
 export interface AttemptQuestion {
   readonly questionId: string;
   /** Réponses dans l'ordre présenté. */
   readonly answerIds: readonly string[];
-  /** Réponses validées, définitives. Vide : question sans réponse. */
+  /** Réponses enregistrées, définitives sauf en examen. Vide : question sans réponse. */
   readonly selectedAnswerIds: readonly string[];
   readonly timeSpentMs: number;
+  /** Marquage « à revoir », propre à l'examen. */
+  readonly isFlagged?: boolean;
 }
 
 /** Partie jouée sur une version immuable. Les dates sont en ISO 8601 UTC. */
@@ -44,6 +51,7 @@ export interface AttemptStart {
   readonly id: string;
   readonly seriesId: string;
   readonly seriesVersionId: string;
+  readonly mode: AttemptMode;
   readonly content: SeriesContent;
   readonly random: Random;
   readonly now: Date;
@@ -57,7 +65,6 @@ export function startAttempt({ content, random, now, ...identity }: AttemptStart
 
   return {
     ...identity,
-    mode: 'classic',
     status: 'in_progress',
     questions: questions.map((question) => ({
       questionId: question.id,
@@ -80,7 +87,10 @@ export interface AnswerInput {
   readonly now: Date;
 }
 
-/** Valide définitivement la réponse à la question présentée, sans passer à la suivante. */
+/**
+ * Enregistre la réponse à la question présentée, sans la quitter. Elle est définitive, sauf en
+ * examen, où elle remplace la précédente et où une sélection vide l'efface.
+ */
 export function answerQuestion(
   attempt: Attempt,
   { questionId, answerIds, content, now }: AnswerInput,
@@ -89,11 +99,13 @@ export function answerQuestion(
   if (!current.ok) {
     return current;
   }
-  if (current.value.selectedAnswerIds.length > 0) {
-    return err(new AttemptError('attempt/already_answered'));
-  }
-  if (answerIds.length === 0) {
-    return err(new AttemptError('attempt/no_selection'));
+  if (attempt.mode !== 'exam') {
+    if (current.value.selectedAnswerIds.length > 0) {
+      return err(new AttemptError('attempt/already_answered'));
+    }
+    if (answerIds.length === 0) {
+      return err(new AttemptError('attempt/no_selection'));
+    }
   }
   const question = content.questions.find(({ id }) => id === questionId);
   if (question === undefined) {
@@ -123,7 +135,7 @@ export interface AdvanceInput {
 
 /**
  * Quitte définitivement la question présentée, répondue ou non. Après la dernière, la partie est
- * terminée et son score enregistré.
+ * terminée et son score enregistré. Refusé en examen, où seule la remise termine la partie.
  */
 export function advanceAttempt(
   attempt: Attempt,
@@ -133,21 +145,65 @@ export function advanceAttempt(
   if (!current.ok) {
     return current;
   }
+  if (attempt.mode === 'exam') {
+    return err(new AttemptError('attempt/not_allowed_in_mode'));
+  }
   const timed = measureTime(attempt, now);
-  if (timed.position < timed.questions.length - 1) {
-    return ok({ ...timed, position: timed.position + 1 });
+  return timed.position < timed.questions.length - 1
+    ? ok({ ...timed, position: timed.position + 1 })
+    : completeAttempt(timed, content);
+}
+
+export interface GoToInput {
+  readonly questionId: string;
+  readonly targetQuestionId: string;
+  readonly now: Date;
+}
+
+/** Examen : présente une autre question, dans n'importe quel ordre. */
+export function goToQuestion(
+  attempt: Attempt,
+  { questionId, targetQuestionId, now }: GoToInput,
+): Result<Attempt, AttemptError> {
+  const current = readExamQuestion(attempt, questionId);
+  if (!current.ok) {
+    return current;
   }
-  const scored = scorePlayedAttempt(timed, content);
-  if (!scored.ok) {
-    return scored;
+  const position = attempt.questions.findIndex((entry) => entry.questionId === targetQuestionId);
+  return position === -1
+    ? err(new AttemptError('attempt/unknown_question'))
+    : ok({ ...measureTime(attempt, now), position });
+}
+
+export interface FlagInput {
+  readonly questionId: string;
+  readonly isFlagged: boolean;
+  readonly now: Date;
+}
+
+/** Examen : marque la question présentée « à revoir », ou retire la marque. */
+export function flagQuestion(
+  attempt: Attempt,
+  { questionId, isFlagged, now }: FlagInput,
+): Result<Attempt, AttemptError> {
+  const current = readExamQuestion(attempt, questionId);
+  if (!current.ok) {
+    return current;
   }
+  const timed = measureTime(attempt, now);
   return ok({
-    ...stopClock(timed),
-    status: 'completed',
-    completedAt: timed.updatedAt,
-    score: scored.value.score,
-    maxScore: scored.value.maxScore,
+    ...timed,
+    questions: replaceCurrent(timed, (entry) => ({ ...entry, isFlagged })),
   });
+}
+
+/** Examen : rend la copie, complète ou non. Les questions sans réponse valent 0 point. */
+export function submitExam(
+  attempt: Attempt,
+  { questionId, content, now }: AdvanceInput,
+): Result<Attempt, AttemptError | ScoringError> {
+  const current = readExamQuestion(attempt, questionId);
+  return current.ok ? completeAttempt(measureTime(attempt, now), content) : current;
 }
 
 export function pauseAttempt(attempt: Attempt, now: Date): Result<Attempt, AttemptError> {
@@ -217,6 +273,30 @@ function readCurrentQuestion(
   return current?.questionId === questionId
     ? ok(current)
     : err(new AttemptError('attempt/not_current_question'));
+}
+
+function readExamQuestion(
+  attempt: Attempt,
+  questionId: string,
+): Result<AttemptQuestion, AttemptError> {
+  const current = readCurrentQuestion(attempt, questionId);
+  return current.ok && attempt.mode !== 'exam'
+    ? err(new AttemptError('attempt/not_allowed_in_mode'))
+    : current;
+}
+
+function completeAttempt(timed: Attempt, content: SeriesContent): Result<Attempt, ScoringError> {
+  const scored = scorePlayedAttempt(timed, content);
+  if (!scored.ok) {
+    return scored;
+  }
+  return ok({
+    ...stopClock(timed),
+    status: 'completed',
+    completedAt: timed.updatedAt,
+    score: scored.value.score,
+    maxScore: scored.value.maxScore,
+  });
 }
 
 function isEnded({ status }: Attempt): boolean {
