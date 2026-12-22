@@ -68,6 +68,11 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
           retention-days: 7
+      # L'artefact publié est celui qui vient d'être testé.
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: apps/web/dist
 
   security:
     name: Dépendances et secrets
@@ -84,3 +89,19 @@ jobs:
       - run: pnpm audit:dependencies
       - name: Rechercher des secrets dans l'historique
         run: docker run --rm --volume "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner
+
+  deploy:
+    name: Publication sur GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [static, test, build, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

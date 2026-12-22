@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // Chemin du site sur GitHub Pages (ADR-0015). Le manifeste PWA en déduit son périmètre.
+    base: '/fastqcm/',
     define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
     resolve: { alias: { '@': `${import.meta.dirname}/src` } },
     plugins: [
@@ -23,21 +25,18 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'prompt',
         manifest: {
-          id: '/',
           name: 'FastQcm',
           short_name: 'FastQcm',
           description: 'Créer, organiser et réaliser des QCM.',
           lang: 'fr',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
           theme_color: '#172033',
           background_color: '#ffffff',
           icons: [
-            { src: '/icons/fastqcm-192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/icons/fastqcm-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icons/fastqcm-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/fastqcm-512.png', sizes: '512x512', type: 'image/png' },
             {
-              src: '/icons/fastqcm-maskable-512.png',
+              src: 'icons/fastqcm-maskable-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

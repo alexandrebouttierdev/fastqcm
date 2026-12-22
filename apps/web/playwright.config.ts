@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCi = process.env.CI !== undefined;
-const url = 'http://localhost:4317';
+// La barre finale compte : les tests ouvrent des adresses relatives.
+const url = 'http://localhost:4317/fastqcm/';
 
 // Le build de production doit exister : seul lui contient le service worker.
 export default defineConfig({
