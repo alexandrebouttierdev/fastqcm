@@ -1,2 +1,15 @@
 export { AppError, type AppErrorOptions, type ErrorDetails } from './app-error.ts';
 export { err, ok, type Err, type Ok, type Result } from './result.ts';
+export {
+  scoreAttempt,
+  type AttemptScore,
+  type AttemptScoreInput,
+  type QuestionScore,
+} from './scoring/score-attempt.ts';
+export type {
+  QuestionOutcome,
+  QuestionType,
+  ScorableAnswer,
+  ScorableQuestion,
+} from './scoring/score-question.ts';
+export { ScoringError, type ScoringErrorCode } from './scoring/scoring-error.ts';
