@@ -1,0 +1,267 @@
+import { describe, expect, it } from 'vitest';
+import type { SeriesContent } from '../library/library.ts';
+import type { Result } from '../result.ts';
+import {
+  abandonAttempt,
+  advanceAttempt,
+  answerQuestion,
+  getElapsedMs,
+  pauseAttempt,
+  resumeAttempt,
+  scorePlayedAttempt,
+  startAttempt,
+  type Attempt,
+} from './attempt.ts';
+import { buildContent, createSeededRandom } from './testing.ts';
+
+const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, seconds));
+const content = buildContent();
+
+const start = (played: SeriesContent = content, seed = 1) =>
+  startAttempt({
+    id: 'attempt',
+    seriesId: 'series',
+    seriesVersionId: 'version',
+    content: played,
+    random: createSeededRandom(seed),
+    now: at(0),
+  });
+const answer = (attempt: Attempt, questionId: string, answers: string, seconds = 0) =>
+  answerQuestion(attempt, {
+    questionId,
+    answerIds: Array.from(answers),
+    content,
+    now: at(seconds),
+  });
+const advance = (attempt: Attempt, questionId: string, seconds = 0) =>
+  advanceAttempt(attempt, { questionId, content, now: at(seconds) });
+
+function unwrap<TValue>(result: Result<TValue, Error>): TValue {
+  if (!result.ok) throw result.error;
+  return result.value;
+}
+
+const failsWith = (code: string) => ({ ok: false, error: { code } });
+
+/** Réponses par question, dans l'ordre ; une chaîne vide passe la question. */
+function play(...answers: string[]): Attempt {
+  return answers.reduce((attempt, selection) => {
+    const questionId = attempt.questions[attempt.position]?.questionId ?? '';
+    const answered = selection === '' ? attempt : unwrap(answer(attempt, questionId, selection));
+    return unwrap(advance(answered, questionId));
+  }, start());
+}
+
+const paused = unwrap(pauseAttempt(start(), at(1)));
+const abandoned = unwrap(abandonAttempt(start(), at(1)));
+const completed = play('b', 'ab', 'a');
+
+describe('starting', () => {
+  it('presents every question of the version, in its own order', () => {
+    expect(start()).toEqual({
+      id: 'attempt',
+      seriesId: 'series',
+      seriesVersionId: 'version',
+      mode: 'classic',
+      status: 'in_progress',
+      questions: [
+        ['single', 'abcd'],
+        ['multiple', 'abcd'],
+        ['boolean', 'ab'],
+      ].map(([questionId, answerIds]) => ({
+        questionId,
+        answerIds: Array.from(answerIds ?? ''),
+        selectedAnswerIds: [],
+        timeSpentMs: 0,
+      })),
+      position: 0,
+      clockStartedAt: '2026-01-01T00:00:00.000Z',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('shuffles questions only when the series asks for it', () => {
+    const shuffled = buildContent({ questionOrder: 'shuffled' });
+    const orders = Array.from({ length: 50 }, (_, seed) => start(shuffled, seed).questions);
+
+    expect(new Set(orders.map((order) => order.map((q) => q.questionId).join())).size).toBe(6);
+    orders.flat().forEach(({ answerIds }) => {
+      expect(answerIds).toEqual(answerIds.toSorted());
+    });
+  });
+
+  it('shuffles answers but always presents true before false', () => {
+    const shuffled = buildContent({ answerOrder: 'shuffled' });
+    const orders = Array.from({ length: 50 }, (_, seed) => start(shuffled, seed).questions);
+
+    orders.forEach((questions) => {
+      expect(questions.map((q) => q.questionId)).toEqual(['single', 'multiple', 'boolean']);
+      expect(questions[2]?.answerIds).toEqual(['a', 'b']);
+      expect(questions[0]?.answerIds.toSorted()).toEqual(['a', 'b', 'c', 'd']);
+    });
+    expect(new Set(orders.map(([first]) => first?.answerIds.join())).size).toBeGreaterThan(10);
+  });
+});
+
+describe('answering', () => {
+  it('validates the current question without leaving it', () => {
+    const attempt = unwrap(answer(start(), 'single', 'c', 5));
+
+    expect(attempt).toMatchObject({ status: 'in_progress', position: 0 });
+    expect(attempt.questions.map((q) => q.selectedAnswerIds)).toEqual([['c'], [], []]);
+  });
+
+  it('keeps multiple answers in the presented order, once each', () => {
+    const attempt = unwrap(answer(play('b'), 'multiple', 'dbd'));
+
+    expect(attempt.questions[1]?.selectedAnswerIds).toEqual(['b', 'd']);
+  });
+
+  it.each([
+    [
+      'an answer already validated',
+      unwrap(answer(start(), 'single', 'c')),
+      'single',
+      'b',
+      'attempt/already_answered',
+    ],
+    ['another question', start(), 'multiple', 'a', 'attempt/not_current_question'],
+    ['no answer', start(), 'single', '', 'attempt/no_selection'],
+    ['an answer of another question', start(), 'single', 'z', 'scoring/unknown_answer'],
+    ['two answers to a single choice', start(), 'single', 'ab', 'scoring/too_many_selections'],
+    ['a paused attempt', paused, 'single', 'b', 'attempt/not_in_progress'],
+    ['an abandoned attempt', abandoned, 'single', 'b', 'attempt/not_in_progress'],
+    ['a completed attempt', completed, 'boolean', 'a', 'attempt/not_in_progress'],
+  ])('refuses %s', (_, attempt, questionId, answers, code) => {
+    expect(answer(attempt, questionId, answers)).toMatchObject(failsWith(code));
+  });
+
+  it('refuses a question missing from the played version', () => {
+    const result = answerQuestion(start(), {
+      questionId: 'single',
+      answerIds: ['a'],
+      content: { ...content, questions: [] },
+      now: at(0),
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'scoring/unknown_question', details: { questionId: 'single' } },
+    });
+  });
+});
+
+describe('advancing', () => {
+  it('leaves an unanswered question for good', () => {
+    const attempt = unwrap(advance(start(), 'single'));
+
+    expect(attempt).toMatchObject({ status: 'in_progress', position: 1 });
+    expect(attempt).not.toHaveProperty('completedAt');
+    expect(answer(attempt, 'single', 'b')).toMatchObject(failsWith('attempt/not_current_question'));
+  });
+
+  it('refuses to leave the same question twice', () => {
+    expect(advance(unwrap(advance(start(), 'single')), 'single')).toMatchObject(
+      failsWith('attempt/not_current_question'),
+    );
+    expect(advance(paused, 'single')).toMatchObject(failsWith('attempt/not_in_progress'));
+  });
+
+  it('completes the attempt with its score after the last question', () => {
+    const attempt = unwrap(advance(play('b', 'a'), 'boolean', 9));
+
+    expect(attempt).toMatchObject({
+      status: 'completed',
+      completedAt: '2026-01-01T00:00:09.000Z',
+      score: 1.5,
+      maxScore: 3,
+    });
+    expect(attempt).not.toHaveProperty('clockStartedAt');
+    expect(unwrap(scorePlayedAttempt(attempt, content))).toMatchObject({
+      percentage: 50,
+      passed: true,
+      questions: [
+        { outcome: 'correct' },
+        { outcome: 'partially_correct' },
+        { outcome: 'unanswered' },
+      ],
+    });
+  });
+
+  it('does not complete an attempt that cannot be scored', () => {
+    const result = advanceAttempt(play('b', 'ab'), {
+      questionId: 'boolean',
+      content: { ...content, passThreshold: 101 },
+      now: at(0),
+    });
+
+    expect(result).toMatchObject(failsWith('scoring/invalid_pass_threshold'));
+  });
+});
+
+describe('pausing and resuming', () => {
+  it('counts the time spent on each question, without the pauses', () => {
+    let attempt = unwrap(answer(start(), 'single', 'b', 3));
+    attempt = unwrap(advance(attempt, 'single', 5));
+    attempt = unwrap(pauseAttempt(attempt, at(9)));
+    expect(attempt).toMatchObject({ status: 'paused', updatedAt: '2026-01-01T00:00:09.000Z' });
+    expect(attempt).not.toHaveProperty('clockStartedAt');
+
+    attempt = unwrap(resumeAttempt(attempt, at(100)));
+    expect(attempt).toMatchObject({
+      status: 'in_progress',
+      position: 1,
+      clockStartedAt: '2026-01-01T00:01:40.000Z',
+      updatedAt: '2026-01-01T00:01:40.000Z',
+    });
+    attempt = unwrap(advance(attempt, 'multiple', 101));
+
+    expect(attempt.questions.map((q) => q.timeSpentMs)).toEqual([5000, 5000, 0]);
+    expect(getElapsedMs(attempt)).toBe(10_000);
+  });
+
+  it('ignores the time after a sudden closure', () => {
+    const answered = unwrap(answer(start(), 'single', 'b', 3));
+
+    const attempt = unwrap(advance(unwrap(resumeAttempt(answered, at(500))), 'single', 501));
+
+    expect(getElapsedMs(attempt)).toBe(4000);
+    expect(attempt.questions[0]?.selectedAnswerIds).toEqual(['b']);
+  });
+
+  it('never counts a negative time', () => {
+    const attempt = unwrap(resumeAttempt(paused, at(50)));
+
+    expect(getElapsedMs(unwrap(pauseAttempt(attempt, at(20))))).toBe(1000);
+  });
+
+  it('refuses to pause or resume in the wrong state', () => {
+    expect(pauseAttempt(paused, at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
+    expect(pauseAttempt(completed, at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
+    expect(resumeAttempt(completed, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(resumeAttempt(abandoned, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+  });
+});
+
+describe('abandoning', () => {
+  it('ends the attempt without a score', () => {
+    expect(abandoned).toMatchObject({ status: 'abandoned', updatedAt: '2026-01-01T00:00:01.000Z' });
+    expect(getElapsedMs(abandoned)).toBe(1000);
+    for (const property of ['score', 'maxScore', 'completedAt', 'clockStartedAt']) {
+      expect(abandoned).not.toHaveProperty(property);
+    }
+  });
+
+  it('accepts a paused attempt without counting the pause', () => {
+    const attempt = unwrap(abandonAttempt(paused, at(60)));
+
+    expect(attempt).toMatchObject({ status: 'abandoned', updatedAt: '2026-01-01T00:01:00.000Z' });
+    expect(getElapsedMs(attempt)).toBe(1000);
+  });
+
+  it('refuses an attempt already ended', () => {
+    expect(abandonAttempt(completed, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(abandonAttempt(abandoned, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+  });
+});

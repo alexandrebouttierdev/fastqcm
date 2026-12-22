@@ -33,3 +33,19 @@ export type {
   Theme,
 } from './library/library.ts';
 export { hasUnsupportedCharacter } from './text.ts';
+export {
+  abandonAttempt,
+  advanceAttempt,
+  answerQuestion,
+  getElapsedMs,
+  pauseAttempt,
+  resumeAttempt,
+  scorePlayedAttempt,
+  startAttempt,
+  type Attempt,
+  type AttemptMode,
+  type AttemptQuestion,
+  type AttemptStatus,
+} from './attempt/attempt.ts';
+export { AttemptError, type AttemptErrorCode } from './attempt/attempt-error.ts';
+export type { Random } from './attempt/shuffle.ts';
