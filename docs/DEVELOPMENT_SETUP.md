@@ -13,7 +13,7 @@ pnpm install
 pnpm dev
 ```
 
-Aucune variable d'environnement n'est requise.
+L'application s'ouvre sur http://localhost:5173/fastqcm/, le même chemin que sur GitHub Pages. Aucune variable d'environnement n'est requise.
 
 ## Commandes
 

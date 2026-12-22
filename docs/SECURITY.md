@@ -12,7 +12,7 @@ Défense en profondeur, moindre privilège, RLS systématique, validation client
 
 Supabase Auth : e-mail/mot de passe, Google et Apple. Vérification e-mail, récupération mot de passe, renouvellement auto. Limiter les tentatives et déclencher CAPTCHA après échecs selon configuration.
 
-Le compte est facultatif. Sans compte, rien n'est envoyé à Supabase, mais toute personne utilisant le navigateur peut lire les données : l'interface doit le signaler.
+Le compte est facultatif. Sans compte, rien n'est envoyé à Supabase, mais toute personne utilisant le navigateur peut lire les données : l'interface doit le signaler. Les autres sites publiés sous le même domaine GitHub Pages partagent aussi ce stockage ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)).
 
 ## 4. Données et RLS
 

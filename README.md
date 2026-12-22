@@ -4,6 +4,8 @@ FastQcm est une application web progressive (PWA) de création, d'organisation, 
 
 Le projet est gratuit, open source, sans publicité ni abonnement. Licence : [MIT](LICENSE).
 
+Application publiée : https://alexandrebouttierdev.github.io/fastqcm/
+
 ## État du projet
 
 Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. L'import, l'export, la bibliothèque locale et le calcul du score sont développés, mais aucun écran ne les utilise encore : celui qui est affiché est technique et temporaire, dans l'attente des maquettes.

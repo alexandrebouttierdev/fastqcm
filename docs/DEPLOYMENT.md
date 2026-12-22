@@ -2,12 +2,12 @@
 
 ## 1. Hébergement cible
 
-- PWA : Vercel.
+- PWA : GitHub Pages ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)).
 - Backend : Supabase Cloud.
 - Code : GitHub.
 - CI/CD : GitHub Actions.
-- URL initiale : https://fastqcm.vercel.app.
-- Domaine personnalisé ultérieur possible.
+- URL initiale : https://alexandrebouttierdev.github.io/fastqcm/.
+- Domaine personnalisé possible, de préférence avant les premiers utilisateurs : leurs données locales sont liées à l'adresse.
 
 ## 2. Environnements
 
@@ -54,9 +54,11 @@ SQL versionné dans supabase/migrations. Vérification automatique, test base é
 
 ## 7. Livraison
 
-Fusion main → staging automatique → validation → production progressive → surveillance → rollback automatique si critères critiques atteints.
+État actuel : un push sur `main` publie directement le site après la réussite de tous les contrôles.
 
-Définir seuils de détection et mécanisme avant activation. Le rollback frontend Vercel ne rend pas automatiquement une migration DB réversible.
+Cible, à arbitrer avec le backend : fusion main → staging automatique → validation → production progressive → surveillance → rollback automatique si critères critiques atteints.
+
+Définir seuils de détection et mécanisme avant activation. Un rollback du frontend ne rend pas automatiquement une migration DB réversible.
 
 ## 8. PWA
 
