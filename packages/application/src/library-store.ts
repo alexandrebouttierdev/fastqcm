@@ -1,5 +1,6 @@
 import type {
   AppError,
+  Attempt,
   Result,
   Series,
   SeriesContent,
@@ -24,6 +25,9 @@ export interface LibraryReader {
   listVersionsOfSeries(seriesId: string): Promise<readonly SeriesVersion[]>;
   findVersionsByFingerprint(fingerprint: string): Promise<readonly SeriesVersion[]>;
   getContent(versionId: string): Promise<SeriesContent | undefined>;
+  getAttempt(id: string): Promise<Attempt | undefined>;
+  /** Parties en cours ou en pause. */
+  listUnfinishedAttempts(): Promise<readonly Attempt[]>;
 }
 
 export interface LibraryWriter extends LibraryReader {
@@ -32,10 +36,11 @@ export interface LibraryWriter extends LibraryReader {
   putSeries(series: Series): Promise<void>;
   /** Une version est immuable : l'ajouter deux fois est une erreur. */
   addVersion(version: SeriesVersion, content: SeriesContent): Promise<void>;
+  putAttempt(attempt: Attempt): Promise<void>;
 }
 
 /**
- * Bibliothèque d'un seul espace. Chaque appel est une transaction, dans laquelle `work` n'attend
+ * Bibliothèque et parties d'un seul espace. Chaque appel est une transaction, dans laquelle `work` n'attend
  * que des opérations de la base : toute autre attente la terminerait prématurément.
  */
 export interface LibraryStore {

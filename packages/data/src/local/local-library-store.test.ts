@@ -5,7 +5,9 @@ import {
   createTheme,
   exportSeries,
   getLibrary,
+  playSeries,
   previewImport,
+  submitAnswer,
   type LibraryDependencies,
 } from '@fastqcm/application';
 import { AppError, err, ok } from '@fastqcm/domain';
@@ -142,7 +144,98 @@ describe('local library', () => {
     previous.close();
 
     expect((await createTheme(dependencies, { name: 'Histoire' })).ok).toBe(true);
-    expect(database.verno).toBe(2);
+    expect(database.verno).toBe(3);
+  });
+});
+
+describe('local attempts', () => {
+  const importSample = async () => {
+    const { preview, decision } = await prepareImport(dependencies);
+    return expectOk(confirmImport(dependencies, preview, decision));
+  };
+  const play = async (seriesId: string) => {
+    const view = await expectOk(playSeries({ ...dependencies, random: Math.random }, seriesId));
+    if (view.status === 'completed') throw new Error('Attempt already completed');
+    return view;
+  };
+
+  it('resumes the exact attempt after a sudden closure', async () => {
+    const series = await importSample();
+    const { attemptId, question } = await play(series.id);
+    const answerIds = question.answers.slice(0, 1).map(({ id }) => id);
+    await expectOk(submitAnswer(dependencies, attemptId, { questionId: question.id, answerIds }));
+    database.close();
+
+    ({ database, dependencies } = openLibrary(guest));
+
+    expect(await play(series.id)).toMatchObject({
+      attemptId,
+      question: { ...question, selectedAnswerIds: answerIds },
+    });
+    expect(await database.attempts.count()).toBe(1);
+  });
+
+  it('accepts a single answer when two tabs play the same attempt', async () => {
+    const series = await importSample();
+    const otherTab = openLibrary(guest);
+    const { attemptId, question } = await play(series.id);
+    const answers = question.answers.slice(0, 2).map(({ id }) => id);
+
+    const results = await Promise.all(
+      [dependencies, otherTab.dependencies].map((tab, index) =>
+        submitAnswer(tab, attemptId, {
+          questionId: question.id,
+          answerIds: answers.slice(index, index + 1),
+        }),
+      ),
+    );
+    otherTab.database.close();
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toMatchObject({
+      error: { code: 'attempt/already_answered' },
+    });
+  });
+
+  it('starts a single attempt when the same series is opened twice', async () => {
+    const series = await importSample();
+
+    const [first, second] = await Promise.all([play(series.id), play(series.id)]);
+
+    expect(second.attemptId).toBe(first.attemptId);
+    expect(await database.attempts.count()).toBe(1);
+  });
+
+  it('keeps the library of a database created before attempts existed', async () => {
+    const series = await importSample();
+    const rows = await countRows();
+    const saved = await Promise.all(
+      database.tables.map(async (table) => ({
+        name: table.name,
+        keys: await table.toCollection().primaryKeys(),
+        values: (await table.toArray()) as unknown[],
+      })),
+    );
+    await database.delete();
+    const previous = new Dexie(toLocalDatabaseName(guest));
+    previous.version(1).stores({});
+    previous.version(2).stores({
+      themes: 'id',
+      subthemes: 'id',
+      series: 'id, &exchangeId',
+      seriesVersions: 'id, seriesId, fingerprint',
+      seriesContents: '',
+    });
+    for (const { name, keys, values } of saved.filter((table) => table.name !== 'attempts')) {
+      const table = previous.table(name);
+      await (name === 'seriesContents' ? table.bulkAdd(values, keys) : table.bulkAdd(values));
+    }
+    previous.close();
+
+    ({ database, dependencies } = openLibrary(guest));
+
+    expect(await countRows()).toEqual(rows);
+    expect(await play(series.id)).toMatchObject({ title: document.series.title });
   });
 });
 

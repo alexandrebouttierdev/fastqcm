@@ -1,9 +1,11 @@
 import type { LibraryStore, LibraryStoreError, LibraryWriter } from '@fastqcm/application';
-import { AppError, err, ok, type Result } from '@fastqcm/domain';
+import { AppError, err, ok, type AttemptStatus, type Result } from '@fastqcm/domain';
 import Dexie from 'dexie';
 import type { LocalDatabase } from './local-database.ts';
 
-/** Bibliothèque enregistrée dans la base locale d'un espace. */
+const UNFINISHED_STATUSES: readonly AttemptStatus[] = ['in_progress', 'paused'];
+
+/** Bibliothèque et parties enregistrées dans la base locale d'un espace. */
 export class LocalLibraryStore implements LibraryStore {
   private readonly database: LocalDatabase;
   private readonly writer: LibraryWriter;
@@ -44,17 +46,12 @@ export class LocalLibraryStore implements LibraryStore {
     mode: 'r' | 'rw',
     work: () => Promise<TValue>,
   ): PromiseLike<TValue> {
-    const { themes, subthemes, series, seriesVersions, seriesContents } = this.database;
-    return this.database.transaction(
-      mode,
-      [themes, subthemes, series, seriesVersions, seriesContents],
-      work,
-    );
+    return this.database.transaction(mode, this.database.tables, work);
   }
 }
 
 function createWriter(database: LocalDatabase): LibraryWriter {
-  const { themes, subthemes, series, seriesVersions, seriesContents } = database;
+  const { themes, subthemes, series, seriesVersions, seriesContents, attempts } = database;
   return {
     listThemes: async () => themes.toArray(),
     getTheme: async (id) => themes.get(id),
@@ -69,6 +66,9 @@ function createWriter(database: LocalDatabase): LibraryWriter {
     findVersionsByFingerprint: async (fingerprint) =>
       seriesVersions.where({ fingerprint }).toArray(),
     getContent: async (versionId) => seriesContents.get(versionId),
+    getAttempt: async (id) => attempts.get(id),
+    listUnfinishedAttempts: async () =>
+      attempts.where('status').anyOf(UNFINISHED_STATUSES).toArray(),
     putTheme: async (theme) => {
       await themes.put(theme);
     },
@@ -81,6 +81,9 @@ function createWriter(database: LocalDatabase): LibraryWriter {
     addVersion: async (version, content) => {
       await seriesVersions.add(version);
       await seriesContents.add(content, version.id);
+    },
+    putAttempt: async (attempt) => {
+      await attempts.put(attempt);
     },
   };
 }

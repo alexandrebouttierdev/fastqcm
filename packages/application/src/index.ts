@@ -35,3 +35,16 @@ export {
   updateTheme,
   type LibraryItemReference,
 } from './organize-library.ts';
+export {
+  abandonPlaying,
+  leaveQuestion,
+  pausePlaying,
+  playSeries,
+  submitAnswer,
+  type AttemptDependencies,
+  type AttemptInProgress,
+  type AttemptResult,
+  type AttemptView,
+  type CorrectedQuestion,
+  type PresentedQuestion,
+} from './play-series.ts';

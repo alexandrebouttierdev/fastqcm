@@ -2,6 +2,7 @@ import {
   AppError,
   err,
   ok,
+  type Attempt,
   type Result,
   type Series,
   type SeriesContent,
@@ -36,6 +37,7 @@ export class LocalDatabase extends Dexie {
   declare readonly seriesVersions: Table<SeriesVersion, string>;
   /** Clé : identifiant de la version. */
   declare readonly seriesContents: Table<SeriesContent, string>;
+  declare readonly attempts: Table<Attempt, string>;
 
   constructor(space: LocalSpace, options?: DexieOptions) {
     super(toLocalDatabaseName(space), options);
@@ -47,6 +49,7 @@ export class LocalDatabase extends Dexie {
       seriesVersions: 'id, seriesId, fingerprint',
       seriesContents: '',
     });
+    this.version(3).stores({ attempts: 'id, status' });
   }
 }
 

@@ -2,6 +2,7 @@ import {
   AppError,
   err,
   ok,
+  type Attempt,
   type Series,
   type SeriesContent,
   type SeriesVersion,
@@ -29,6 +30,7 @@ const createTables = () => ({
   series: new Map<string, Series>(),
   versions: new Map<string, SeriesVersion>(),
   contents: new Map<string, SeriesContent>(),
+  attempts: new Map<string, Attempt>(),
 });
 
 /** Stockage en mémoire : une transaction travaille sur une copie, gardée seulement si elle réussit. */
@@ -77,6 +79,11 @@ function toWriter(tables: ReturnType<typeof createTables>): LibraryWriter {
     findVersionsByFingerprint: async (fingerprint) =>
       (await all(tables.versions)).filter((version) => version.fingerprint === fingerprint),
     getContent: (id) => Promise.resolve(tables.contents.get(id)),
+    getAttempt: (id) => Promise.resolve(tables.attempts.get(id)),
+    listUnfinishedAttempts: async () =>
+      (await all(tables.attempts)).filter(({ status }) =>
+        ['in_progress', 'paused'].includes(status),
+      ),
     putTheme: (theme) => put(tables.themes, theme),
     putSubtheme: (subtheme) => put(tables.subthemes, subtheme),
     putSeries: (series) => put(tables.series, series),
@@ -84,6 +91,7 @@ function toWriter(tables: ReturnType<typeof createTables>): LibraryWriter {
       tables.contents.set(version.id, content);
       return put(tables.versions, version);
     },
+    putAttempt: (attempt) => put(tables.attempts, attempt),
   };
 }
 

@@ -11,6 +11,8 @@ export interface SeriesSummary {
   readonly updatedAt: string;
   /** Vrai si la série, son sous-thème ou son thème est archivé. */
   readonly isHidden: boolean;
+  /** Vrai si une partie est en cours ou en pause. */
+  readonly hasUnfinishedAttempt: boolean;
 }
 
 export interface SubthemeBranch {
@@ -77,6 +79,8 @@ export async function summarizeSeries(
   const versions = await reader.getVersions(allSeries.map((series) => series.currentVersionId));
   const subthemes = await reader.listSubthemes();
   const themes = await reader.listThemes();
+  const attempts = await reader.listUnfinishedAttempts();
+  const playedSeriesIds = new Set(attempts.map(({ seriesId }) => seriesId));
   const versionsById = new Map(versions.map((version) => [version.id, version]));
   const openThemeIds = new Set(themes.filter((theme) => !isArchived(theme)).map(({ id }) => id));
   const openSubthemeIds = new Set(
@@ -91,17 +95,17 @@ export async function summarizeSeries(
       return version === undefined
         ? []
         : [
-            toSummary(
-              series,
-              version,
-              isArchived(series) || !openSubthemeIds.has(series.subthemeId),
-            ),
+            {
+              ...toSummary(series, version),
+              isHidden: isArchived(series) || !openSubthemeIds.has(series.subthemeId),
+              hasUnfinishedAttempt: playedSeriesIds.has(series.id),
+            },
           ];
     })
     .toSorted((left, right) => left.title.localeCompare(right.title, 'fr'));
 }
 
-function toSummary(series: Series, version: SeriesVersion, isHidden: boolean): SeriesSummary {
+function toSummary(series: Series, version: SeriesVersion) {
   return {
     id: series.id,
     subthemeId: series.subthemeId,
@@ -110,7 +114,6 @@ function toSummary(series: Series, version: SeriesVersion, isHidden: boolean): S
     questionCount: version.questionCount,
     versionNumber: version.versionNumber,
     updatedAt: series.updatedAt,
-    isHidden,
   };
 }
 
