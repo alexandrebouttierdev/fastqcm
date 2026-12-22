@@ -1,5 +1,15 @@
-import { AppError, err, ok, type Result } from '@fastqcm/domain';
-import Dexie, { type DexieOptions } from 'dexie';
+import {
+  AppError,
+  err,
+  ok,
+  type Result,
+  type Series,
+  type SeriesContent,
+  type SeriesVersion,
+  type Subtheme,
+  type Theme,
+} from '@fastqcm/domain';
+import Dexie, { type DexieOptions, type Table } from 'dexie';
 
 /** Propriétaire des données locales : l'espace sans compte, ou un compte (ADR-0013). */
 export type LocalSpace =
@@ -15,14 +25,28 @@ export type LocalDatabaseErrorCode =
 /**
  * Base IndexedDB d'un seul espace (ADR-0003) : aucune requête ne peut mélanger deux espaces.
  *
- * La version 1 ne contient volontairement aucune table : les tables métier et la file
- * de synchronisation seront ajoutées par de nouvelles versions, une fois leurs contrats arrêtés.
- * Une version publiée n'est jamais modifiée.
+ * Seuls les champs indexés sont déclarés. Le contenu d'une version est séparé de sa description,
+ * pour lister la bibliothèque sans lire toutes les questions (ADR-0014).
+ * Une version publiée du schéma n'est jamais modifiée : tout changement en ajoute une.
  */
 export class LocalDatabase extends Dexie {
+  declare readonly themes: Table<Theme, string>;
+  declare readonly subthemes: Table<Subtheme, string>;
+  declare readonly series: Table<Series, string>;
+  declare readonly seriesVersions: Table<SeriesVersion, string>;
+  /** Clé : identifiant de la version. */
+  declare readonly seriesContents: Table<SeriesContent, string>;
+
   constructor(space: LocalSpace, options?: DexieOptions) {
     super(toLocalDatabaseName(space), options);
     this.version(1).stores({});
+    this.version(2).stores({
+      themes: 'id',
+      subthemes: 'id',
+      series: 'id, &exchangeId',
+      seriesVersions: 'id, seriesId, fingerprint',
+      seriesContents: '',
+    });
   }
 }
 

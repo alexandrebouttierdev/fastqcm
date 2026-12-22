@@ -20,7 +20,7 @@ describe('openLocalDatabase', () => {
   it('creates the database and can reopen it', async () => {
     const first = new LocalDatabase(guest);
     expect(await openLocalDatabase(first)).toEqual({ ok: true, value: undefined });
-    expect(first.verno).toBe(1);
+    expect(first.verno).toBe(2);
     first.close();
 
     const second = new LocalDatabase(guest);

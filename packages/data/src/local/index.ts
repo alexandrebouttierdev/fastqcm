@@ -1,3 +1,4 @@
+export { LocalLibraryStore } from './local-library-store.ts';
 export {
   LocalDatabase,
   openLocalDatabase,
