@@ -32,6 +32,8 @@ Les vulnérabilités critiques et élevées bloquent fusion et déploiement. Tou
 
 Bugsnag pour erreurs frontend, exceptions non interceptées, erreurs sync et régressions. Environnements dev/prod distincts. Filtrer mots de passe, tokens, cookies, e-mails non nécessaires, contenu QCM, payloads d'import et données personnelles.
 
+Configuration retenue : ni session, ni fil d'Ariane, ni adresse IP, ni identifiant persistant ; paramètres d'URL, causes chaînées et messages d'erreurs inconnues retirés avant envoi. Sans clé Bugsnag, rien n'est transmis.
+
 Logs debug/info/warn/error avec identifiants de corrélation non sensibles. Pas de payload complet par défaut.
 
 ## 9. Confidentialité

@@ -24,7 +24,7 @@ Séparer présentation, logique applicative, domaine et accès aux données. Le 
 | Qualité | ESLint, Prettier, SonarQube |
 | Packages | pnpm |
 
-Les versions seront fixées lors de l'initialisation et verrouillées.
+Les versions sont verrouillées par `pnpm-lock.yaml` ; voir [ADR-0009](DECISIONS/ADR-0009-outillage-et-ci.md).
 
 ## 2. Règles de dépendance
 
@@ -38,9 +38,9 @@ Flux cible : View → Feature Hook → Use Case/Application Service → Reposito
 - Erreurs typées par domaine et résultat explicite de type Result.
 - Les interfaces et implémentations sont séparées.
 
-## 3. Proposition d'arborescence monorepo
+## 3. Arborescence monorepo cible
 
-Cette arborescence est une proposition à confirmer avant l'initialisation du code.
+La structure en workspace est validée par [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md). Les dossiers et packages ci-dessous sont créés avec leur premier contenu ; `apps/web`, `packages/domain` et `packages/data` existent.
 
 ~~~text
 fastqcm/
@@ -148,8 +148,7 @@ Erreurs typées, résultat explicite, gestion centrale, logs structurés et Bugs
 
 ## 9. À arbitrer
 
-- Workspace pnpm et nombre de packages nécessaires.
 - Routage.
-- Bibliothèque de tests unitaires/property-based/mutation.
-- Contrat Result et injection de dépendances.
-- Versionnement des packages internes.
+- Bibliothèques de tests property-based et mutation.
+
+Arbitré : workspace, packages et assemblage des dépendances (ADR-0007), contrat Result (ADR-0008), tests unitaires (ADR-0009).

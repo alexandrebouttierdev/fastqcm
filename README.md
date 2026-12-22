@@ -2,11 +2,23 @@
 
 FastQcm est une application web progressive (PWA) de création, d'organisation, d'importation, d'exportation et de lecture de questionnaires à choix multiples.
 
-Le projet est gratuit, open source, sans publicité ni abonnement. Licence prévue : MIT.
+Le projet est gratuit, open source, sans publicité ni abonnement. Licence : [MIT](LICENSE).
 
 ## État du projet
 
-Le dépôt accueille actuellement la formalisation du produit et de son architecture. Les documents décrivent les décisions validées et distinguent explicitement les points restant à spécifier avant implémentation.
+Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. Aucune fonctionnalité métier n'est encore développée : l'écran affiché est un écran technique temporaire, dans l'attente des maquettes.
+
+## Démarrage
+
+Prérequis : Node.js 24.15 ou supérieur.
+
+```bash
+corepack enable
+pnpm install
+pnpm dev
+```
+
+`pnpm check` exécute les contrôles qualité. Voir le [guide de démarrage](docs/DEVELOPMENT_SETUP.md).
 
 ## Documentation
 
@@ -23,6 +35,7 @@ La documentation de référence se trouve dans [docs/README.md](docs/README.md).
 - [Stratégie de tests](docs/TESTING.md)
 - [Politique de sécurité](docs/SECURITY.md)
 - [CI/CD et déploiement](docs/DEPLOYMENT.md)
+- [Démarrage du développement](docs/DEVELOPMENT_SETUP.md)
 - [Guide de contribution](docs/CONTRIBUTING.md)
 - [Instructions pour les agents de développement](AGENTS.md)
 - [Historique des versions](CHANGELOG.md)

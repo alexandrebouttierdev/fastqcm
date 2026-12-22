@@ -16,6 +16,7 @@ Cette documentation consolide les décisions produit et les spécifications tech
 - [Stratégie de tests](TESTING.md)
 - [Politique de sécurité](SECURITY.md)
 - [CI/CD et déploiement](DEPLOYMENT.md)
+- [Démarrage du développement](DEVELOPMENT_SETUP.md)
 - [Guide de contribution](CONTRIBUTING.md)
 - [Instructions Codex et agents](../AGENTS.md)
 - [Changelog](../CHANGELOG.md)

@@ -4,6 +4,16 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 
 ## Unreleased
 
+### Ajouté
+- Workspace pnpm avec `apps/web`, `packages/domain` et `packages/data`.
+- Application React, TypeScript strict, Vite et Tailwind CSS avec un écran technique temporaire.
+- PWA installable, démarrage hors ligne et mise à jour à la demande.
+- Contrat Result, erreurs typées, journaux structurés et suivi Bugsnag filtré.
+- Validation des variables d'environnement et refus des clés Supabase privilégiées.
+- Base IndexedDB sans table et fabrique du client Supabase.
+- Tests unitaires, d'intégration et de PWA, avec seuils de couverture.
+- CI GitHub Actions, Dependabot et licence MIT.
+
 ### Documentation
 - Cahier des charges général.
 - Architecture cible et proposition de monorepo.
@@ -17,3 +27,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - CI/CD et déploiement.
 - Guide de contribution et instructions agents.
 - ADR initiaux.
+- ADR-0007 à ADR-0009 et guide de démarrage.
