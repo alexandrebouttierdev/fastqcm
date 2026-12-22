@@ -149,6 +149,5 @@ Erreurs typées, résultat explicite, gestion centrale, logs structurés et Bugs
 ## 9. À arbitrer
 
 - Routage.
-- Bibliothèque de tests de mutation.
 
-Arbitré : workspace, packages et assemblage des dépendances (ADR-0007), contrat Result (ADR-0008), tests unitaires (ADR-0009), tests property-based (ADR-0011).
+Arbitré : workspace, packages et assemblage des dépendances (ADR-0007), contrat Result (ADR-0008), tests unitaires (ADR-0009), tests property-based (ADR-0011), tests de mutation (ADR-0012).

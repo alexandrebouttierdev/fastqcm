@@ -23,6 +23,7 @@ Aucune variable d'environnement n'est requise.
 | `pnpm check` | Formatage, lint, types, tests avec couverture et build |
 | `pnpm test:watch` | Tests en continu |
 | `pnpm build` puis `pnpm preview` | Application de production avec service worker |
+| `pnpm test:mutation` | Vérifie que les tests de `packages/domain` détectent des erreurs introduites volontairement |
 | `pnpm test:e2e` | Test de la PWA ; nécessite un build récent |
 | `pnpm audit:dependencies` | Vulnérabilités élevées et critiques |
 | `pnpm format` | Mise en forme |
@@ -48,7 +49,7 @@ Copier `apps/web/.env.example` en `apps/web/.env.local`. Le fichier décrit chaq
 - `apps/web/src/app` : configuration, assemblage et mise à jour de la PWA.
 - `apps/web/src/features` : une feature par dossier, avec ses composants et hooks.
 - `apps/web/src/components`, `hooks` et `lib` : éléments génériques.
-- `packages/domain` : TypeScript pur.
+- `packages/domain` : TypeScript pur, dont le moteur de score.
 - `packages/data` : Dexie et Supabase.
 - `packages/json-contract` : lecture, validation, comparaison et export des fichiers de séries.
 

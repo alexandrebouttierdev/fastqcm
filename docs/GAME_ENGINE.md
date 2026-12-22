@@ -44,9 +44,11 @@ Configuration par série et ajustement avant partie ; par question ou total. Pau
 
 Un point par défaut par question ; points et pénalités personnalisables ; seuil de réussite configurable.
 
-Le barème normatif, y compris réponses partielles, arrondis, questions sans réponse et score maximal, est défini dans [JSON_SCHEMA.md § 4](JSON_SCHEMA.md). À spécifier avant implémentation : bonus de score éventuels.
+Le barème normatif, y compris réponses partielles, arrondis, questions sans réponse et score maximal, est défini dans [JSON_SCHEMA.md § 4](JSON_SCHEMA.md). Il n'existe aucun bonus de score.
 
-Le moteur retourne un détail par question et un total ; aucun calcul dans les composants.
+Chaque question est classée correcte, partielle, incorrecte ou sans réponse, selon l'[ADR-0012](DECISIONS/ADR-0012-moteur-de-score.md).
+
+Le moteur retourne un détail par question, un total et la réussite ; aucun calcul dans les composants. La réussite ne se déduit pas du pourcentage affiché, qui est arrondi.
 
 ## 8. Sélection
 

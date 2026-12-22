@@ -14,6 +14,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Tests unitaires, d'intégration et de PWA, avec seuils de couverture.
 - CI GitHub Actions, Dependabot et licence MIT.
 - `packages/json-contract` : lecture et validation des fichiers de séries, détection des doublons, copie et export.
+- Moteur de score dans `packages/domain` et tests de mutation.
 
 ### Documentation
 - Cahier des charges général.
@@ -31,3 +32,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - ADR-0007 à ADR-0009 et guide de démarrage.
 - ADR-0010 : arbitrages du modèle SQL, du contrat JSON et des états de tentative.
 - ADR-0011 : validation du contrat JSON.
+- ADR-0012 : moteur de score.

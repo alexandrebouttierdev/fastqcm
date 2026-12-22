@@ -24,7 +24,6 @@ La CI contrôle : formatage, lint, types, tests, couverture, build, installabili
 |---|---|
 | SonarQube | Création du compte et du jeton |
 | Migrations et tests RLS | Première migration Supabase |
-| Mutation | Première règle du moteur QCM |
 | Accessibilité, budgets de performance, autres navigateurs | Premiers écrans issus des maquettes |
 | Renovate | Besoin non couvert par Dependabot |
 
