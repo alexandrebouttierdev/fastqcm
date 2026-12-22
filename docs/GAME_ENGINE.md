@@ -12,11 +12,11 @@ Paramètres persistants : ordre/mélange questions et réponses, chrono, explica
 
 ## 3. Modes
 
-- **Classique** : une question à la fois. Une réponse validée est définitive, une question passée reste sans réponse et la correction vient à la fin. Le chronomètre de la série n'est pas appliqué. Seul mode développé ([ADR-0016](DECISIONS/ADR-0016-mode-classique.md)).
-- **Examen** : réponses collectées sans correction immédiate ; navigation et modification avant soumission finale ; correction à la fin.
-- **Entraînement** : correction immédiate ; explications selon configuration.
-- **Chronométré** : limite par question ou session ; expiration traitée selon le mode.
-- **Survie** : fin après mauvaise réponse.
+- **Classique** : une question à la fois. Une réponse validée est définitive, une question passée reste sans réponse et la correction vient à la fin. Le chronomètre de la série n'est pas appliqué ([ADR-0016](DECISIONS/ADR-0016-mode-classique.md)).
+- **Examen** : navigation libre ; chaque réponse est enregistrée aussitôt et reste modifiable jusqu'à la remise confirmée ; correction à la fin ([ADR-0017](DECISIONS/ADR-0017-modes-examen-et-entrainement.md)).
+- **Entraînement** : comme en classique, avec la correction dès la validation ; explications selon configuration ([ADR-0017](DECISIONS/ADR-0017-modes-examen-et-entrainement.md)).
+- **Chronométré** : limite par question ou session ; expiration traitée selon le mode. Non développé.
+- **Survie** : fin après mauvaise réponse. Non développé.
 
 ## 4. États de tentative
 
@@ -32,7 +32,7 @@ Paramètres persistants : ordre/mélange questions et réponses, chrono, explica
 
 ## 5. Réponses et navigation
 
-Réponse unique et Vrai/Faux : validation automatique. Réponses multiples : bouton Valider. Navigation libre, retour et modification lorsque le mode l'autorise. Marquage « à revoir » et indicateurs répondu/non répondu/marquée.
+Réponse unique et Vrai/Faux : validation automatique. Réponses multiples : bouton Valider, sauf en examen où chaque choix est enregistré aussitôt. Navigation libre, retour et modification lorsque le mode l'autorise. Marquage « à revoir » et indicateurs répondu/non répondu/marquée.
 
 Distinguer réponse sélectionnée et réponse définitivement validée dans l'état de session.
 

@@ -91,14 +91,14 @@ Undo/redo uniquement pendant la session Builder : Ctrl+Z/Ctrl+Y et Cmd+Z/Cmd+Shi
 ## 7. Modes de jeu
 
 1. **Classique** : une question à la fois, sans retour ; réponses définitives et correction à la fin ([ADR-0016](DECISIONS/ADR-0016-mode-classique.md)).
-2. **Examen** : correction à la fin, navigation libre et modification avant validation finale.
-3. **Entraînement** : correction immédiate.
+2. **Examen** : correction à la fin, navigation libre et modification avant la remise de la copie ([ADR-0017](DECISIONS/ADR-0017-modes-examen-et-entrainement.md)).
+3. **Entraînement** : une question à la fois, sans retour ; correction immédiate ([ADR-0017](DECISIONS/ADR-0017-modes-examen-et-entrainement.md)).
 4. **Chronométré** : temps limité par question ou total.
 5. **Survie** : fin de partie après une mauvaise réponse.
 
 Avant partie : jouer toute la série ou choisir un nombre, mélanger, filtrer catégories/types, répartir librement/défini/équilibré, activer/désactiver le chronomètre et ajuster temporairement les paramètres. Ces réglages ne modifient pas la série persistante.
 
-Pendant partie : navigation libre selon le mode, retour, modification permise, marquage « à revoir », indicateurs répondu/non répondu/marquée. Réponse unique et Vrai/Faux validées automatiquement ; réponses multiples avec bouton Valider. Passage suivant automatique ou manuel selon le mode.
+Pendant partie : navigation libre selon le mode, retour, modification permise, marquage « à revoir », indicateurs répondu/non répondu/marquée. Réponse unique et Vrai/Faux validées automatiquement ; réponses multiples avec bouton Valider, sauf en examen où chaque choix est enregistré aussitôt. Passage suivant automatique ou manuel selon le mode.
 
 Pause : suspendre le chrono et sauvegarder. Reprise : restaurer réponses, progression et temps restant. Une tentative abandonnée reste conservée comme interrompue, sans score final. Les questions sans réponse et expirations sont traitées selon le mode.
 
@@ -121,6 +121,8 @@ Statistiques consultables dans l'application, sans export : globales, thème, so
 Widgets du dashboard : niveau/XP, progression globale, dernières activités, séries récentes, réussite, temps de jeu, tentatives, records, calendrier, séries à réviser, maîtrise. Widgets activables, désactivables, réorganisables ; une disposition personnalisée et restauration par défaut.
 
 ## 10. Authentification et appareils
+
+**Prévu pour la version 2.** La version 1 fonctionne uniquement sans compte : ni connexion, ni transfert, ni synchronisation (§ 12).
 
 Compte facultatif. Sans compte, toutes les fonctions sont disponibles sauf la synchronisation, l'usage sur plusieurs appareils, la sauvegarde en ligne et la gestion des sessions. Les données restent dans le navigateur, dans un espace unique sans mot de passe ; l'utilisateur est averti du risque de perte et invité à exporter ses séries.
 

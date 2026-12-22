@@ -60,4 +60,4 @@ Les dépendances autorisées sont décrites dans [ADR-0007](DECISIONS/ADR-0007-m
 
 `features/system-status`, `Button`, `PageShell`, `ErrorScreen`, `UpdatePrompt` et les icônes seront remplacés après validation des maquettes.
 
-La base locale de l'espace sans compte contient les tables de la bibliothèque et des parties, utilisées par les écrans d'essai temporaires (`apps/web/src/features/library` et `features/attempt`). Les tables suivantes et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.
+La base locale de l'espace sans compte contient les tables de la bibliothèque et des parties, utilisées par `apps/web/src/features/library` et `features/attempt`. Les tables suivantes et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.

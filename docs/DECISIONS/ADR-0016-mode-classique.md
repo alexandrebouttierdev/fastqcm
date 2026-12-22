@@ -13,7 +13,7 @@ Le mode classique était défini par « une question à la fois ». Le moment de
 2. **Réponse définitive.** Une réponse validée ne change plus et on ne revient pas en arrière. Choisir une réponse unique ou un Vrai/Faux la valide aussitôt.
 3. **Passage à la suite.** Il est toujours manuel.
 4. **Question passée.** Elle est définitivement sans réponse et vaut 0 point. Le marquage « à revoir » n'existe pas dans ce mode.
-5. **Chronomètre.** Celui de la série n'est pas appliqué et l'écran le signale. Le temps passé est mesuré par question, pauses exclues.
+5. **Chronomètre.** Celui de la série n'est pas appliqué et l'écran de choix du mode le signale. Le temps passé est mesuré par question, pauses exclues.
 6. **Réglages.** Toutes les questions sont jouées avec les réglages de la série. « Vrai » est toujours présenté avant « Faux », même si les réponses sont mélangées.
 7. **Partie en cours.** Une série en a une seule, à reprendre ou à abandonner. Quitter l'écran la met en pause.
 

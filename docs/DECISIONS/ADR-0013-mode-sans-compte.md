@@ -30,6 +30,6 @@ Les modèles SQL et JSON sont inchangés : `user_id` n'est attribué qu'au trans
 
 Les données peuvent disparaître : nettoyage du navigateur, navigation privée ou suppression automatique, notamment par Safari après une période sans visite. Toute personne utilisant le navigateur peut les lire.
 
-Une première version complète peut fonctionner sans Supabase.
+La version 1 fonctionne uniquement sans compte. La connexion, le transfert et la synchronisation sont prévus pour la version 2 (décision du 2026-12-22).
 
 À spécifier avant l'écran de transfert : le sort des XP, que le client ne peut pas s'attribuer dans le cloud, et le traitement d'une série déjà présente dans le compte.

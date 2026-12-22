@@ -20,6 +20,8 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Publication automatique sur GitHub Pages.
 - Écran d'essai temporaire pour importer, voir et exporter des séries.
 - Mode classique : partie enregistrée à chaque action, reprise, abandon et correction finale.
+- Modes examen et entraînement, avec choix du mode avant chaque partie.
+- Interface ludique en clair et en sombre, avec une mascotte, à la place des écrans d'essai.
 
 ### Documentation
 - Cahier des charges général.
@@ -42,3 +44,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - ADR-0014 : bibliothèque locale.
 - ADR-0015 : publication sur GitHub Pages.
 - ADR-0016 : mode classique et parties locales.
+- ADR-0017 : modes examen et entraînement, interface ludique.

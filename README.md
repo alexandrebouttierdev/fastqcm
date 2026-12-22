@@ -2,13 +2,13 @@
 
 FastQcm est une application web progressive (PWA) de création, d'organisation, d'importation, d'exportation et de lecture de questionnaires à choix multiples.
 
-Le projet est gratuit, open source, sans publicité ni abonnement. Licence : [MIT](LICENSE).
+Le projet est gratuit, open source, sans publicité ni abonnement. Licence : [MIT](LICENSE). Les polices Gabarito et Atkinson Hyperlegible sont distribuées sous licence OFL-1.1.
 
 Application publiée : https://alexandrebouttierdev.github.io/fastqcm/
 
 ## État du projet
 
-Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. Des écrans d'essai temporaires permettent d'importer, d'exporter et de jouer des séries en mode classique, dans l'attente des maquettes. Les autres modes, l'historique et les comptes ne sont pas encore développés.
+Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. On peut importer, exporter et jouer des séries dans les modes classique, examen et entraînement. Les modes chronométré et survie, le Builder et l'historique ne sont pas encore développés. Les comptes sont prévus pour la version 2.
 
 Pour l'essayer, importer par exemple [complete.json](packages/json-contract/fixtures/v1/valid/complete.json).
 
