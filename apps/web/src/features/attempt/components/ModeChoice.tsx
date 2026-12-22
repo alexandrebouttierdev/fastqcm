@@ -1,5 +1,5 @@
 import type { AttemptMode } from '@fastqcm/domain';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
@@ -51,7 +51,7 @@ export interface ModeChoiceProps {
 export function ModeChoice({ services, seriesId, onChoose, onExit }: ModeChoiceProps) {
   const { presentation, errorText } = useSeriesPresentation(services, seriesId);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
   }, [presentation]);
 

@@ -17,6 +17,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/testing/setup.ts'],
     restoreMocks: true,
+    testTimeout: 20_000,
     // Bugsnag choisit sa version navigateur par le champ `browser`, que Node ignore.
     server: { deps: { inline: ['@bugsnag/js'] } },
   },

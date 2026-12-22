@@ -34,19 +34,36 @@ export function Mascot({ mood, size = 104 }: MascotProps) {
       width={size}
       viewBox="-6 -22 132 150"
       strokeLinecap="round"
-      className="shrink-0 overflow-visible"
+      className="h-auto max-w-full shrink-0 overflow-visible"
     >
       {/* Liseré blanc : la mascotte reste lisible sur tous les fonds. */}
       <path d={limbs} fill="none" stroke="#fff" strokeWidth="17" />
       <circle cx="60" cy="62" r="51" fill="#fff" />
       <path d={limbs} fill="none" stroke="#2c2e66" strokeWidth="8" />
+      <g
+        stroke="#fff"
+        strokeWidth="9"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+        transform={isCheering ? 'translate(108 16) rotate(18)' : 'translate(112 38) rotate(14)'}
+      >
+        {/* D'un seul tenant : le liseré entoure le crayon sans séparer ses parties. */}
+        <path d="M-6 11V-24L0 -36L6 -24V11Z" />
+      </g>
       <g transform={isCheering ? 'translate(108 16) rotate(18)' : 'translate(112 38) rotate(14)'}>
         <rect x="-6" y="-24" width="12" height="32" rx="2" fill="#ffcb3d" />
         <path d="M-6 -24L0 -36L6 -24Z" fill="#f2c48d" />
         <path d="M-2 -32L0 -36L2 -32Z" fill="#1a1b3a" />
         <rect x="-6" y="4" width="12" height="7" rx="2" fill="#ff7391" />
       </g>
-      <path d="M36 121a10 7 0 0 1 20 0zM64 121a10 7 0 0 1 20 0z" fill="#ffcb3d" />
+      <path
+        d="M36 121a10 7 0 0 1 20 0zM64 121a10 7 0 0 1 20 0z"
+        fill="#ffcb3d"
+        stroke="#fff"
+        strokeWidth="9"
+        strokeLinejoin="round"
+        paintOrder="stroke"
+      />
       <circle cx="60" cy="62" r="45" fill="#2c2e66" />
       <path d="M28 48Q34 30 50 25" fill="none" stroke="#6e74c9" strokeWidth="6" />
       <circle cx="44" cy="53" r="12" fill="#fff" />

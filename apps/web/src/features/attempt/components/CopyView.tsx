@@ -1,5 +1,5 @@
 import type { CopyEntry, ExamAttempt } from '@fastqcm/application';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
@@ -20,7 +20,7 @@ export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
   const { copy, question, questionNumber } = attempt;
   const [isConfirming, setIsConfirming] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
   }, []);
 

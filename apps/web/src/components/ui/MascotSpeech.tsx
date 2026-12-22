@@ -9,8 +9,11 @@ export interface MascotSpeechProps {
 /** La mascotte et sa bulle de parole. */
 export function MascotSpeech({ mood, children }: MascotSpeechProps) {
   return (
-    <div className="flex items-center gap-4">
-      <Mascot mood={mood} />
+    <div className="flex items-center gap-4 max-[359px]:gap-3">
+      {/* Sur un très petit écran, la place revient au texte. */}
+      <div className="w-26 shrink-0 max-[359px]:w-16">
+        <Mascot mood={mood} />
+      </div>
       <div className="relative min-w-0 flex-1 rounded-3xl border-2 border-line bg-surface px-4 py-3 text-ink">
         <span
           aria-hidden="true"

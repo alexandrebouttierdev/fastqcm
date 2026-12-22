@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
           description: 'Créer, organiser et réaliser des QCM.',
           lang: 'fr',
           display: 'standalone',
-          theme_color: '#172033',
+          theme_color: '#1a1b3a',
           background_color: '#ffffff',
           icons: [
             { src: 'icons/fastqcm-192.png', sizes: '192x192', type: 'image/png' },

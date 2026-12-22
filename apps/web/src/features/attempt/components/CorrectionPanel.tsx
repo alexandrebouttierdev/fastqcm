@@ -1,6 +1,6 @@
 import type { CorrectedQuestion } from '@fastqcm/application';
 import type { QuestionOutcome } from '@fastqcm/domain';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Mascot, type MascotMood } from '@/components/ui/Mascot';
 import { formatNumber } from '../labels';
@@ -30,7 +30,7 @@ export function CorrectionPanel({ correction, nextLabel, isBusy, onNext }: Corre
   const { title, mood } = reactions[outcome === 'unanswered' ? 'incorrect' : outcome];
   const isWrong = mood === 'sorry';
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
   }, []);
 

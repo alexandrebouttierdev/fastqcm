@@ -1,5 +1,5 @@
 import type { SequentialAttempt } from '@fastqcm/application';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -27,8 +27,8 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
   const isAnswered = question.selectedAnswerIds.length > 0;
   const nextLabel = questionNumber === questionCount ? 'Voir le résultat' : 'Suivante';
 
-  // Le bouton utilisé disparaît : le clavier et le lecteur d'écran suivent la partie.
-  useEffect(() => {
+  // Le bouton utilisé disparaît : le clavier et le lecteur d’écran suivent la partie, sans délai.
+  useLayoutEffect(() => {
     (isAnswered ? answeredRef : headingRef).current?.focus();
   }, [isAnswered]);
 
@@ -49,7 +49,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
       className={
         isClassic
           ? 'max-w-3xl text-[32px]/tight text-balance whitespace-pre-wrap md:text-5xl/tight'
-          : 'text-[25px]/tight whitespace-pre-wrap'
+          : 'text-[25px]/tight text-balance whitespace-pre-wrap max-[359px]:text-[22px]'
       }
     >
       {question.text}
@@ -105,7 +105,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
           };
           const corrected = correction?.answers.find((answer) => answer.id === id);
           return (
-            <li key={id} className="flex">
+            <li key={id} className="flex nth-3:last:col-span-2">
               {hasTiles ? (
                 <AnswerTile {...option} isLocked={isAnswered} />
               ) : (

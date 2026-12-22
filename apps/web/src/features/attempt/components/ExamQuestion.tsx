@@ -1,5 +1,5 @@
 import type { ExamAttempt } from '@fastqcm/application';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { AnswerRow } from './AnswerOption';
@@ -30,7 +30,7 @@ export function ExamQuestion({
 }: ExamQuestionProps) {
   const { question, questionNumber, questionCount, isFlagged, copy } = attempt;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
   }, []);
   const isMultiple = question.type === 'multiple_choice';
@@ -50,7 +50,7 @@ export function ExamQuestion({
     <>
       <header className="-ml-2 flex items-center justify-between gap-2">
         <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
-        <p className="font-display text-[19px]/tight font-extrabold">
+        <p className="text-center font-display text-[19px]/tight font-extrabold">
           Question {questionNumber} sur {questionCount}
         </p>
         <button
@@ -59,7 +59,7 @@ export function ExamQuestion({
           onClick={() => {
             onFlag(!isFlagged);
           }}
-          className="relief flex min-h-12 cursor-pointer items-center gap-1.5 rounded-2xl bg-surface px-3 font-display text-base font-extrabold [--edge:var(--exam-edge)] aria-pressed:bg-ink aria-pressed:text-page"
+          className="relief flex min-h-12 cursor-pointer items-center gap-1.5 rounded-2xl bg-surface px-3 font-display text-base whitespace-nowrap font-extrabold [--edge:var(--exam-edge)] aria-pressed:bg-ink aria-pressed:text-page"
         >
           <Icon name="flag" size={18} />À revoir
         </button>
@@ -99,11 +99,13 @@ export function ExamQuestion({
         </ul>
       </div>
 
-      <nav aria-label="Questions" className="flex items-center gap-3">
+      <nav aria-label="Questions" className="flex items-center gap-3 max-[359px]:gap-2">
         <StepButton icon="back" label="Question précédente" target={previous} onOpen={onOpen} />
         <div className="flex-1">
           <Button tone="ink" isWide onClick={onShowCopy}>
-            <Icon name="copy" />
+            <span className="max-[359px]:hidden">
+              <Icon name="copy" />
+            </span>
             <span className="whitespace-nowrap">
               Ma copie : {copy.filter(({ isAnswered }) => isAnswered).length}/{questionCount}
             </span>

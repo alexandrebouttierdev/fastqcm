@@ -1,6 +1,6 @@
 import type { AttemptResult, CorrectedQuestion } from '@fastqcm/application';
 import type { QuestionOutcome } from '@fastqcm/domain';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -24,7 +24,7 @@ export function AttemptResultView({ result, onExit }: AttemptResultViewProps) {
   const { passed, percentage, score, maxScore, passThreshold, elapsedMs, questions } = result;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const correctionRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     headingRef.current?.focus();
   }, []);
 
