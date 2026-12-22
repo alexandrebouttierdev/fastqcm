@@ -1,0 +1,96 @@
+import { ok } from '@fastqcm/domain';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OpenLocalDatabase } from '@/features/system-status';
+import { App } from './App';
+
+const serviceWorker = vi.hoisted(() => ({
+  updateIsReady: false,
+  update: vi.fn<() => Promise<void>>(),
+  options: undefined as { onRegisterError?: (error: unknown) => void } | undefined,
+}));
+
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: (options: typeof serviceWorker.options) => {
+    serviceWorker.options = options;
+    return {
+      needRefresh: useState(serviceWorker.updateIsReady),
+      updateServiceWorker: serviceWorker.update,
+    };
+  },
+}));
+
+function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(ok(undefined))) {
+  const onError = vi.fn();
+  const onCaughtError = vi.fn();
+  render(
+    <App
+      version="0.1.0"
+      environmentName="test"
+      openLocalDatabase={openLocalDatabase}
+      onError={onError}
+    />,
+    { onCaughtError },
+  );
+  return { onError, onCaughtError };
+}
+
+describe('App', () => {
+  beforeEach(() => {
+    serviceWorker.updateIsReady = false;
+    serviceWorker.update.mockReset().mockResolvedValue();
+  });
+
+  it('renders the technical screen without update prompt', async () => {
+    renderApp();
+
+    expect(await screen.findByText('Disponible')).toBeVisible();
+    expect(screen.queryByText('Une nouvelle version est disponible.')).toBeNull();
+  });
+
+  it('applies an update only on request', async () => {
+    serviceWorker.updateIsReady = true;
+    renderApp();
+    expect(serviceWorker.update).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }));
+
+    expect(serviceWorker.update).toHaveBeenCalledOnce();
+  });
+
+  it('lets the user postpone an update', async () => {
+    serviceWorker.updateIsReady = true;
+    renderApp();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+
+    expect(screen.queryByText('Une nouvelle version est disponible.')).toBeNull();
+    expect(serviceWorker.update).not.toHaveBeenCalled();
+  });
+
+  it('forwards service worker errors', async () => {
+    serviceWorker.updateIsReady = true;
+    const failure = new Error('update failed');
+    serviceWorker.update.mockRejectedValue(failure);
+    const { onError } = renderApp();
+
+    serviceWorker.options?.onRegisterError?.('registration failed');
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour' }));
+
+    await waitFor(() => {
+      expect(onError.mock.calls).toEqual([['registration failed'], [failure]]);
+    });
+  });
+
+  it('replaces a crashed screen with a recovery message', () => {
+    const { onCaughtError } = renderApp(() => {
+      throw new Error('crash');
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Une erreur est survenue');
+    expect(screen.getByRole('button', { name: 'Recharger l’application' })).toBeVisible();
+    expect(onCaughtError).toHaveBeenCalledOnce();
+  });
+});

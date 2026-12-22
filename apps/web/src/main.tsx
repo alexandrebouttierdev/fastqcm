@@ -1,0 +1,80 @@
+import { LocalDatabase, openLocalDatabase } from '@fastqcm/data/local';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from '@/app/App';
+import { parseEnvironment } from '@/app/config/environment';
+import { createBugsnagReporter } from '@/lib/observability/bugsnag-reporter';
+import { createErrorHandler, installGlobalErrorHandlers } from '@/lib/observability/error-handler';
+import { disabledErrorReporter } from '@/lib/observability/error-reporter';
+import { consoleSink, createLogger } from '@/lib/observability/logger';
+import '@/styles/index.css';
+
+// Racine de composition : seul endroit où les implémentations sont choisies et assemblées.
+const environmentResult = parseEnvironment(import.meta.env);
+if (!environmentResult.ok) {
+  // Déjà contrôlé par vite.config.ts : ne peut survenir qu'avec un build altéré.
+  throw environmentResult.error;
+}
+const environment = environmentResult.value;
+
+const logger = createLogger({
+  minimumLevel: environment.logLevel,
+  sink: consoleSink,
+  correlationId: crypto.randomUUID(),
+});
+
+const reporter =
+  environment.bugsnagApiKey === undefined
+    ? disabledErrorReporter
+    : createBugsnagReporter({
+        apiKey: environment.bugsnagApiKey,
+        appVersion: __APP_VERSION__,
+        releaseStage: environment.name,
+        onUnavailable: () => {
+          logger.warn('error_reporter.unavailable');
+        },
+      });
+
+const handleError = createErrorHandler({
+  logger,
+  reporter,
+  // eslint-disable-next-line no-console -- erreur brute visible en développement uniquement
+  ...(import.meta.env.DEV && { inspect: console.error }),
+});
+installGlobalErrorHandlers(window, handleError);
+
+const database = new LocalDatabase();
+const openDatabase = async () => {
+  const result = await openLocalDatabase(database);
+  if (!result.ok) {
+    handleError(result.error, 'application');
+  }
+  return result;
+};
+
+const container = document.getElementById('root');
+if (container === null) {
+  throw new Error('Root element not found');
+}
+
+createRoot(container, {
+  onCaughtError: (error) => {
+    handleError(error, 'react');
+  },
+  onUncaughtError: (error) => {
+    handleError(error, 'react');
+  },
+}).render(
+  <StrictMode>
+    <App
+      version={__APP_VERSION__}
+      environmentName={environment.name}
+      openLocalDatabase={openDatabase}
+      onError={(error) => {
+        handleError(error, 'application');
+      }}
+    />
+  </StrictMode>,
+);
+
+logger.info('app.started', { version: __APP_VERSION__, environment: environment.name });
