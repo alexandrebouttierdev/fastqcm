@@ -1,6 +1,7 @@
 export {
-  LOCAL_DATABASE_NAME,
   LocalDatabase,
   openLocalDatabase,
+  toLocalDatabaseName,
   type LocalDatabaseErrorCode,
+  type LocalSpace,
 } from './local-database.ts';

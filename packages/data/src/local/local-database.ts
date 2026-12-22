@@ -1,21 +1,27 @@
 import { AppError, err, ok, type Result } from '@fastqcm/domain';
 import Dexie, { type DexieOptions } from 'dexie';
 
-export const LOCAL_DATABASE_NAME = 'fastqcm';
+/** Propriétaire des données locales : l'espace sans compte, ou un compte (ADR-0013). */
+export type LocalSpace =
+  { readonly kind: 'guest' } | { readonly kind: 'account'; readonly userId: string };
+
+export function toLocalDatabaseName(space: LocalSpace): string {
+  return space.kind === 'guest' ? 'fastqcm-guest' : `fastqcm-account-${space.userId}`;
+}
 
 export type LocalDatabaseErrorCode =
   'local_database/unsupported' | 'local_database/quota_exceeded' | 'local_database/open_failed';
 
 /**
- * Base IndexedDB de l'application (ADR-0003).
+ * Base IndexedDB d'un seul espace (ADR-0003) : aucune requête ne peut mélanger deux espaces.
  *
  * La version 1 ne contient volontairement aucune table : les tables métier et la file
  * de synchronisation seront ajoutées par de nouvelles versions, une fois leurs contrats arrêtés.
  * Une version publiée n'est jamais modifiée.
  */
 export class LocalDatabase extends Dexie {
-  constructor(name: string = LOCAL_DATABASE_NAME, options?: DexieOptions) {
-    super(name, options);
+  constructor(space: LocalSpace, options?: DexieOptions) {
+    super(toLocalDatabaseName(space), options);
     this.version(1).stores({});
   }
 }

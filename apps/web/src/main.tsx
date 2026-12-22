@@ -43,7 +43,8 @@ const handleError = createErrorHandler({
 });
 installGlobalErrorHandlers(window, handleError);
 
-const database = new LocalDatabase();
+// Seul l'espace sans compte existe tant que la connexion n'est pas développée.
+const database = new LocalDatabase({ kind: 'guest' });
 const openDatabase = async () => {
   const result = await openLocalDatabase(database);
   if (!result.ok) {
