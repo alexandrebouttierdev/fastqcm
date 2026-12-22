@@ -52,9 +52,10 @@ function play(...answers: string[]): Attempt {
   }, start());
 }
 
-const paused = unwrap(pauseAttempt(start(), at(1)));
-const abandoned = unwrap(abandonAttempt(start(), at(1)));
-const completed = play('b', 'ab', 'a');
+// Des fonctions : préparées au chargement, ces parties fausseraient les tests de mutation.
+const paused = () => unwrap(pauseAttempt(start(), at(1)));
+const abandoned = () => unwrap(abandonAttempt(start(), at(1)));
+const completed = () => play('b', 'ab', 'a');
 
 describe('starting', () => {
   it('presents every question of the version, in its own order', () => {
@@ -121,20 +122,20 @@ describe('answering', () => {
   it.each([
     [
       'an answer already validated',
-      unwrap(answer(start(), 'single', 'c')),
+      () => unwrap(answer(start(), 'single', 'c')),
       'single',
       'b',
       'attempt/already_answered',
     ],
-    ['another question', start(), 'multiple', 'a', 'attempt/not_current_question'],
-    ['no answer', start(), 'single', '', 'attempt/no_selection'],
-    ['an answer of another question', start(), 'single', 'z', 'scoring/unknown_answer'],
-    ['two answers to a single choice', start(), 'single', 'ab', 'scoring/too_many_selections'],
+    ['another question', start, 'multiple', 'a', 'attempt/not_current_question'],
+    ['no answer', start, 'single', '', 'attempt/no_selection'],
+    ['an answer of another question', start, 'single', 'z', 'scoring/unknown_answer'],
+    ['two answers to a single choice', start, 'single', 'ab', 'scoring/too_many_selections'],
     ['a paused attempt', paused, 'single', 'b', 'attempt/not_in_progress'],
     ['an abandoned attempt', abandoned, 'single', 'b', 'attempt/not_in_progress'],
     ['a completed attempt', completed, 'boolean', 'a', 'attempt/not_in_progress'],
-  ])('refuses %s', (_, attempt, questionId, answers, code) => {
-    expect(answer(attempt, questionId, answers)).toMatchObject(failsWith(code));
+  ])('refuses %s', (_, getAttempt, questionId, answers, code) => {
+    expect(answer(getAttempt(), questionId, answers)).toMatchObject(failsWith(code));
   });
 
   it('refuses a question missing from the played version', () => {
@@ -165,7 +166,7 @@ describe('advancing', () => {
     expect(advance(unwrap(advance(start(), 'single')), 'single')).toMatchObject(
       failsWith('attempt/not_current_question'),
     );
-    expect(advance(paused, 'single')).toMatchObject(failsWith('attempt/not_in_progress'));
+    expect(advance(paused(), 'single')).toMatchObject(failsWith('attempt/not_in_progress'));
   });
 
   it('completes the attempt with its score after the last question', () => {
@@ -231,37 +232,40 @@ describe('pausing and resuming', () => {
   });
 
   it('never counts a negative time', () => {
-    const attempt = unwrap(resumeAttempt(paused, at(50)));
+    const attempt = unwrap(resumeAttempt(paused(), at(50)));
 
     expect(getElapsedMs(unwrap(pauseAttempt(attempt, at(20))))).toBe(1000);
   });
 
   it('refuses to pause or resume in the wrong state', () => {
-    expect(pauseAttempt(paused, at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
-    expect(pauseAttempt(completed, at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
-    expect(resumeAttempt(completed, at(2))).toMatchObject(failsWith('attempt/already_ended'));
-    expect(resumeAttempt(abandoned, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(pauseAttempt(paused(), at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
+    expect(pauseAttempt(completed(), at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
+    expect(resumeAttempt(completed(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(resumeAttempt(abandoned(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
   });
 });
 
 describe('abandoning', () => {
   it('ends the attempt without a score', () => {
-    expect(abandoned).toMatchObject({ status: 'abandoned', updatedAt: '2026-01-01T00:00:01.000Z' });
-    expect(getElapsedMs(abandoned)).toBe(1000);
+    expect(abandoned()).toMatchObject({
+      status: 'abandoned',
+      updatedAt: '2026-01-01T00:00:01.000Z',
+    });
+    expect(getElapsedMs(abandoned())).toBe(1000);
     for (const property of ['score', 'maxScore', 'completedAt', 'clockStartedAt']) {
-      expect(abandoned).not.toHaveProperty(property);
+      expect(abandoned()).not.toHaveProperty(property);
     }
   });
 
   it('accepts a paused attempt without counting the pause', () => {
-    const attempt = unwrap(abandonAttempt(paused, at(60)));
+    const attempt = unwrap(abandonAttempt(paused(), at(60)));
 
     expect(attempt).toMatchObject({ status: 'abandoned', updatedAt: '2026-01-01T00:01:00.000Z' });
     expect(getElapsedMs(attempt)).toBe(1000);
   });
 
   it('refuses an attempt already ended', () => {
-    expect(abandonAttempt(completed, at(2))).toMatchObject(failsWith('attempt/already_ended'));
-    expect(abandonAttempt(abandoned, at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(abandonAttempt(completed(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
+    expect(abandonAttempt(abandoned(), at(2))).toMatchObject(failsWith('attempt/already_ended'));
   });
 });
