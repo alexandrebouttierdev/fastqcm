@@ -5,10 +5,11 @@ import { difficultyLabels } from '../labels';
 export interface SeriesListProps {
   readonly themes: readonly ThemeBranch[];
   readonly isBusy: boolean;
+  readonly onPlay: (series: SeriesSummary) => void;
   readonly onExport: (series: SeriesSummary) => void;
 }
 
-export function SeriesList({ themes, isBusy, onExport }: SeriesListProps) {
+export function SeriesList({ themes, isBusy, onPlay, onExport }: SeriesListProps) {
   if (themes.length === 0) {
     return <p className="mt-6">Aucune série pour le moment.</p>;
   }
@@ -28,15 +29,26 @@ export function SeriesList({ themes, isBusy, onExport }: SeriesListProps) {
                     {difficultyLabels[item.difficulty]} · version {item.versionNumber}
                   </small>
                 </span>
-                <Button
-                  disabled={isBusy}
-                  aria-label={`Exporter ${item.title}`}
-                  onClick={() => {
-                    onExport(item);
-                  }}
-                >
-                  Exporter
-                </Button>
+                <span className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    disabled={isBusy}
+                    aria-label={`${item.hasUnfinishedAttempt ? 'Reprendre' : 'Jouer'} ${item.title}`}
+                    onClick={() => {
+                      onPlay(item);
+                    }}
+                  >
+                    {item.hasUnfinishedAttempt ? 'Reprendre' : 'Jouer'}
+                  </Button>
+                  <Button
+                    disabled={isBusy}
+                    aria-label={`Exporter ${item.title}`}
+                    onClick={() => {
+                      onExport(item);
+                    }}
+                  >
+                    Exporter
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>

@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const seriesFile = `${import.meta.dirname}/../../../packages/json-contract/fixtures/v1/valid/complete.json`;
+
+async function importSeries(page: Page) {
+  await page.getByLabel('Importer une série (fichier .json)').setInputFiles(seriesFile);
+  await page.getByLabel('Thème', { exact: true }).fill('Culture');
+  await page.getByLabel('Sous-thème').fill('Divers');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+  await expect(page.getByText('La série est enregistrée.')).toBeVisible();
+}
 
 test('stays within its own path of the shared domain', async ({ page }) => {
   const outside: string[] = [];
@@ -49,11 +57,7 @@ test('imports a series, keeps it offline and exports it unchanged', async ({ pag
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
 
-  await page.getByLabel('Importer une série (fichier .json)').setInputFiles(seriesFile);
-  await page.getByLabel('Thème', { exact: true }).fill('Culture');
-  await page.getByLabel('Sous-thème').fill('Divers');
-  await page.getByRole('button', { name: 'Ajouter' }).click();
-  await expect(page.getByText('La série est enregistrée.')).toBeVisible();
+  await importSeries(page);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Culture' })).toBeVisible();
 
@@ -65,4 +69,42 @@ test('imports a series, keeps it offline and exports it unchanged', async ({ pag
   const exported = JSON.parse(readFileSync(await download.path(), 'utf8')) as object;
   expect(download.suggestedFilename()).toBe('révisions-générales.json');
   expect(exported).toEqual({ ...original, exported_at: expect.any(String) as unknown });
+});
+
+test('plays a series offline with the keyboard and survives a reload', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await importSeries(page);
+  const press = async (name: string | RegExp) => {
+    await page.getByRole('button', { name }).focus();
+    await page.keyboard.press('Enter');
+  };
+
+  await press('Jouer Révisions générales');
+  await press('Rome');
+  await expect(page.getByText('Réponse enregistrée.')).toBeFocused();
+  await page.reload();
+  await press('Reprendre Révisions générales');
+  await expect(page.getByRole('button', { name: 'Rome', pressed: true })).toBeDisabled();
+  // Depuis la réponse enregistrée, une seule tabulation mène à la suite.
+  await expect(page.getByText('Réponse enregistrée.')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByText('Question 2 sur 3')).toBeVisible();
+  for (const answer of ['Oxygène', 'Azote']) {
+    await page.getByLabel(answer).focus();
+    await page.keyboard.press('Space');
+  }
+  await press('Valider');
+  await press('Suivante');
+  await press('Vrai');
+  await press('Voir le résultat');
+
+  await expect(page.getByRole('heading', { name: 'Seuil de réussite atteint' })).toBeFocused();
+  await expect(page.getByText('4,5 / 4,5 points (100 %)')).toBeVisible();
 });

@@ -4,8 +4,13 @@ import { ImportReview } from './ImportReview';
 import { LibraryMessageView } from './LibraryMessageView';
 import { SeriesList } from './SeriesList';
 
+export interface LibraryPanelProps {
+  readonly services: LibraryServices;
+  readonly onPlay: (seriesId: string) => void;
+}
+
 /** Écran d'essai temporaire : il sera remplacé après validation des maquettes. */
-export function LibraryPanel({ services }: { readonly services: LibraryServices }) {
+export function LibraryPanel({ services, onPlay }: LibraryPanelProps) {
   const { overview, preview, message, isBusy, selectFile, confirm, ignore, exportToFile } =
     useLibrary(services);
 
@@ -56,6 +61,9 @@ export function LibraryPanel({ services }: { readonly services: LibraryServices 
         <SeriesList
           themes={overview.themes}
           isBusy={isBusy}
+          onPlay={({ id }) => {
+            onPlay(id);
+          }}
           onExport={(series) => void exportToFile(series)}
         />
       )}

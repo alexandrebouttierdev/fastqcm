@@ -14,6 +14,7 @@ vi.mock('@/lib/download-file', () => ({ downloadFile }));
 
 let database: LocalDatabase;
 let services: LibraryServices;
+const onPlay = vi.fn();
 
 beforeEach(() => {
   downloadFile.mockReset();
@@ -58,14 +59,14 @@ async function save(button: string, theme = 'Culture', subtheme = 'Divers') {
 
 describe('LibraryPanel', () => {
   it('warns that the data only exists in this browser', async () => {
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     expect(await screen.findByText('Aucune série pour le moment.')).toBeVisible();
     expect(screen.getByText(/uniquement dans ce navigateur/)).toBeVisible();
   });
 
   it('imports a series after confirmation, then exports it', async () => {
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     await choose(toFile(sampleSeries));
     expect(await screen.findByRole('form', { name: title })).toHaveTextContent(
@@ -90,7 +91,7 @@ describe('LibraryPanel', () => {
   });
 
   it('replaces or copies a series already present', async () => {
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
     await choose(toFile(sampleSeries));
     await save('Ajouter');
 
@@ -117,7 +118,7 @@ describe('LibraryPanel', () => {
   it('shows the warnings of a file', async () => {
     const series = structuredClone(sampleSeries);
     series.series.questions.forEach((question) => (question.category_ids = []));
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     await choose(toFile(series));
 
@@ -129,7 +130,7 @@ describe('LibraryPanel', () => {
     const [question] = invalid.series.questions;
     if (question === undefined) throw new Error('Missing question');
     question.text = '';
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     await choose(toFile(invalid));
     expect(await screen.findByText(/^question 1 › text/)).toHaveTextContent(
@@ -147,7 +148,7 @@ describe('LibraryPanel', () => {
     const file = toFile(sampleSeries);
     const read = vi.spyOn(file, 'arrayBuffer');
     Object.defineProperty(file, 'size', { value: SERIES_LIMITS.fileBytes + 1 });
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     await choose(file);
 
@@ -156,7 +157,7 @@ describe('LibraryPanel', () => {
   });
 
   it('keeps the preview when the destination is refused', async () => {
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
     await choose(toFile(sampleSeries));
     await userEvent.type(await screen.findByLabelText('Thème'), ' ');
     await userEvent.type(screen.getByLabelText('Sous-thème'), 'Divers');
@@ -171,7 +172,7 @@ describe('LibraryPanel', () => {
     const failure = new AppError('library_store/failed');
     vi.spyOn(services.library.store, 'read').mockResolvedValue(err(failure));
 
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
     expect(services.onError).toHaveBeenCalledWith(failure);
@@ -181,7 +182,7 @@ describe('LibraryPanel', () => {
     const file = toFile(sampleSeries);
     const failure = new Error('file moved');
     vi.spyOn(file, 'arrayBuffer').mockRejectedValue(failure);
-    render(<LibraryPanel services={services} />);
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
 
     await choose(file);
 

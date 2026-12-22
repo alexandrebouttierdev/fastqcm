@@ -33,6 +33,10 @@ const libraryServices: LibraryServices = {
   requestPersistentStorage: () => Promise.resolve(true),
   onError: vi.fn(),
 };
+const attemptServices = {
+  attempts: { ...libraryServices.library, random: () => 0 },
+  onError: vi.fn(),
+};
 
 function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(ok(undefined))) {
   const onError = vi.fn();
@@ -43,6 +47,7 @@ function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(
       environmentName="test"
       openLocalDatabase={openLocalDatabase}
       libraryServices={libraryServices}
+      attemptServices={attemptServices}
       onError={onError}
     />,
     { onCaughtError },
