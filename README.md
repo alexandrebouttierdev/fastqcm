@@ -8,7 +8,9 @@ Application publiée : https://alexandrebouttierdev.github.io/fastqcm/
 
 ## État du projet
 
-Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. L'import, l'export, la bibliothèque locale et le calcul du score sont développés, mais aucun écran ne les utilise encore : celui qui est affiché est technique et temporaire, dans l'attente des maquettes.
+Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. L'import, l'export, la bibliothèque locale et le calcul du score sont développés, mais on ne peut pas encore jouer une série. Un écran d'essai temporaire permet d'importer, de voir et d'exporter des séries, dans l'attente des maquettes.
+
+Pour l'essayer, importer par exemple [complete.json](packages/json-contract/fixtures/v1/valid/complete.json).
 
 ## Démarrage
 

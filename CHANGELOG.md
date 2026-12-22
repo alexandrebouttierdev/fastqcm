@@ -16,8 +16,9 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - `packages/json-contract` : lecture et validation des fichiers de séries, détection des doublons, copie et export.
 - Moteur de score dans `packages/domain` et tests de mutation.
 - Une base locale par espace : sans compte ou par compte.
-- Bibliothèque locale : thèmes, sous-thèmes, séries versionnées, import et export, sans écran.
+- Bibliothèque locale : thèmes, sous-thèmes, séries versionnées, import et export.
 - Publication automatique sur GitHub Pages.
+- Écran d'essai temporaire pour importer, voir et exporter des séries.
 
 ### Documentation
 - Cahier des charges général.
