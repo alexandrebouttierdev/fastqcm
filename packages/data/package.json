@@ -1,0 +1,21 @@
+{
+  "name": "@fastqcm/data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./local": "./src/local/index.ts",
+    "./cloud": "./src/cloud/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastqcm/domain": "workspace:*",
+    "@supabase/supabase-js": "^2.121.0",
+    "dexie": "^4.4.7"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9"
+  }
+}

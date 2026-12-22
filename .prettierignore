@@ -1,0 +1,9 @@
+dist
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+
+# Documentation et contrats : mise en forme manuelle, hors périmètre de Prettier.
+*.md
+schemas
