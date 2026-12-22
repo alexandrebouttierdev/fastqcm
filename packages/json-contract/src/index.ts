@@ -1,4 +1,4 @@
-export { compareSeries, type SeriesComparison } from './compare-series.ts';
+export { compareSeries, fingerprintSeries, type SeriesComparison } from './compare-series.ts';
 export { copySeries } from './copy-series.ts';
 export type {
   ContractIssue,

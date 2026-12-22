@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { compareSeries } from './compare-series.ts';
+import { compareSeries, fingerprintSeries } from './compare-series.ts';
 import { copySeries } from './copy-series.ts';
 import { readSeriesFile } from './read-series-file.ts';
 import { loadValidDocument, validDocuments } from './testing.ts';
@@ -80,6 +80,23 @@ describe('compareSeries', () => {
     copy.series.questions[0]?.category_ids.splice(0, 1, copy.series.categories[1]?.id ?? '');
 
     expect(compareSeries(original, copy)).toBe('different');
+  });
+});
+
+describe('fingerprintSeries', () => {
+  it('is stable, because it is stored', async () => {
+    expect(await fingerprintSeries(original)).toBe(
+      '380e8c1a92e8c2b3555f5e342bd608673d6080104aa98c6b4f05abb94e84f2c6',
+    );
+  });
+
+  it('is shared by copies only', async () => {
+    const other = edited(({ series }) => (series.title += '!'));
+
+    expect(await fingerprintSeries(copySeries(original, generateId))).toBe(
+      await fingerprintSeries(original),
+    );
+    expect(await fingerprintSeries(other)).not.toBe(await fingerprintSeries(original));
   });
 });
 

@@ -1,3 +1,4 @@
+import { hasUnsupportedCharacter } from '@fastqcm/domain';
 import type { ContractIssue, ContractIssueCode, ContractPath, ContractWarning } from '../issues.ts';
 import { SERIES_LIMITS, type SeriesDocumentV1 } from './schema.ts';
 
@@ -77,11 +78,6 @@ function findTextIssues({ series }: SeriesDocumentV1): ContractIssue[] {
       .filter(([, value]) => hasUnsupportedCharacter(value))
       .map(([path]): ContractIssue => ({ code: 'unsupported_character', path })),
   ];
-}
-
-/** PostgreSQL refuse le caractère nul ; un demi-caractère Unicode isolé n'existe pas en UTF-8. */
-function hasUnsupportedCharacter(value: string): boolean {
-  return value.includes('\0') || /\p{Surrogate}/u.test(value);
 }
 
 function findNumberIssues({ series }: SeriesDocumentV1): ContractIssue[] {

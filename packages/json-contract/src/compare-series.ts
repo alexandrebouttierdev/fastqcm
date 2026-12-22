@@ -21,6 +21,16 @@ export function compareSeries(left: SeriesDocumentV1, right: SeriesDocumentV1): 
     : 'different';
 }
 
+/**
+ * Empreinte du contenu hors identifiants : deux séries de même empreinte sont des doublons
+ * potentiels. Elle est enregistrée ; changer la forme canonique impose de la recalculer.
+ */
+export async function fingerprintSeries(document: SeriesDocumentV1): Promise<string> {
+  const content = new TextEncoder().encode(canonicalize(document, createAnonymizer()));
+  const digest = await crypto.subtle.digest('SHA-256', content);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 /** Remplace chaque identifiant par son ordre d'apparition, ce qui préserve les références. */
 function createAnonymizer(): (id: string) => string {
   const positions = new Map<string, string>();
