@@ -90,7 +90,7 @@ Undo/redo uniquement pendant la session Builder : Ctrl+Z/Ctrl+Y et Cmd+Z/Cmd+Shi
 
 ## 7. Modes de jeu
 
-1. **Classique** : une question à la fois.
+1. **Classique** : une question à la fois, sans retour ; réponses définitives et correction à la fin ([ADR-0016](DECISIONS/ADR-0016-mode-classique.md)).
 2. **Examen** : correction à la fin, navigation libre et modification avant validation finale.
 3. **Entraînement** : correction immédiate.
 4. **Chronométré** : temps limité par question ou total.

@@ -12,7 +12,7 @@ Paramètres persistants : ordre/mélange questions et réponses, chrono, explica
 
 ## 3. Modes
 
-- **Classique** : une question à la fois, navigation selon les règles de validation du mode.
+- **Classique** : une question à la fois. Une réponse validée est définitive, une question passée reste sans réponse et la correction vient à la fin. Le chronomètre de la série n'est pas appliqué. Seul mode développé ([ADR-0016](DECISIONS/ADR-0016-mode-classique.md)).
 - **Examen** : réponses collectées sans correction immédiate ; navigation et modification avant soumission finale ; correction à la fin.
 - **Entraînement** : correction immédiate ; explications selon configuration.
 - **Chronométré** : limite par question ou session ; expiration traitée selon le mode.
@@ -28,7 +28,7 @@ Paramètres persistants : ordre/mélange questions et réponses, chrono, explica
 | `completed` | Oui | Partie terminée, avec score final |
 | `abandoned` | Oui | Abandon confirmé, affiché « Interrompue », sans score |
 
-`completed` et `abandoned` sont définitifs. Les transitions autorisées doivent être formalisées et testées.
+`completed` et `abandoned` sont définitifs. Les transitions autorisées sont définies dans `packages/domain/src/attempt`. Une série n'a qu'une partie en cours ou en pause.
 
 ## 5. Réponses et navigation
 

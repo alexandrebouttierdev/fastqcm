@@ -19,6 +19,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Bibliothèque locale : thèmes, sous-thèmes, séries versionnées, import et export.
 - Publication automatique sur GitHub Pages.
 - Écran d'essai temporaire pour importer, voir et exporter des séries.
+- Mode classique : partie enregistrée à chaque action, reprise, abandon et correction finale.
 
 ### Documentation
 - Cahier des charges général.
@@ -40,3 +41,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - ADR-0013 : mode sans compte.
 - ADR-0014 : bibliothèque locale.
 - ADR-0015 : publication sur GitHub Pages.
+- ADR-0016 : mode classique et parties locales.
