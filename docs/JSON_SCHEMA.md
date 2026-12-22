@@ -72,7 +72,7 @@ Valeurs autorisées :
 
 Chaque question possède 2 à 8 réponses. Texte question : 1 à 2 000 caractères ; réponse : 1 à 1 000 caractères ; explication facultative : maximum 5 000 caractères.
 
-Les identifiants de série, question, réponse et catégorie sont des UUID d'échange (`exchange_id` dans DATABASE.md), distincts des clés techniques de la base. Ils restent stables lors d'un export/import fidèle et d'une version à l'autre. Lors d'un import comme copie, l'application génère de nouveaux UUID pour toutes les entités importées et remappe les références.
+Les identifiants de série, question, réponse et catégorie sont des UUID d'échange (`exchange_id` dans DATABASE.md), distincts des clés techniques de la base. Ils restent stables lors d'un export/import fidèle et d'une version à l'autre. Tout UUID bien formé est accepté et la casse n'est pas significative. Lors d'un import comme copie, l'application génère de nouveaux UUID pour toutes les entités importées et remappe les références.
 
 Les catégories sont facultatives, multiples et définies dans la série. `category_ids` ne peut référencer qu'une catégorie présente dans `series.categories`. Une question peut ne référencer aucune catégorie.
 
@@ -113,7 +113,7 @@ Les règles de calcul sont implémentées dans le moteur métier indépendant de
 
 | Élément | Limite |
 |---|---:|
-| Fichier | 10 Mo maximum |
+| Fichier | 10 Mo maximum, soit 10 000 000 octets |
 | Questions par série | 1 à 250 pour une série jouable |
 | Réponses par question | 2 à 8 |
 | Texte question | 2 000 caractères |
@@ -137,7 +137,9 @@ Invariants métier bloquants, que le JSON Schema ne vérifie pas :
 - `category_ids` ne référence que des catégories de la série ;
 - deux catégories n'ont pas le même nom, par comparaison exacte après normalisation Unicode NFC ;
 - le titre, les questions, les réponses et les noms de catégories ne sont pas composés uniquement d'espaces ;
-- les valeurs numériques respectent les bornes et les deux décimales du § 5.
+- les valeurs numériques respectent les bornes et les deux décimales du § 5 ;
+- `exported_at` est exprimé en UTC et se termine par `Z` ;
+- aucun texte ne contient de caractère nul ni de demi-caractère Unicode isolé.
 
 Un document conforme au JSON Schema peut donc être refusé. Le contrôle des décimales n'utilise pas `multipleOf`, qui refuse à tort des valeurs comme 0,07.
 
@@ -153,7 +155,9 @@ L'import suit cet ordre :
 9. Afficher une prévisualisation et un rapport.
 10. Enregistrer uniquement après confirmation explicite.
 
-Aucune correction automatique. Une erreur bloquante empêche l'import. Les avertissements n'altèrent pas les données.
+Aucune correction automatique. Une erreur bloquante empêche l'import. Les avertissements n'altèrent pas les données. Ils signalent une pénalité sans effet, sur une question à réponse unique ou Vrai/Faux, et une catégorie inutilisée.
+
+Limite connue : si une clé est répétée dans un même objet JSON, seule sa dernière valeur est lue, sans signalement.
 
 ## 7. Doublons
 
@@ -161,7 +165,7 @@ Aucune correction automatique. Une erreur bloquante empêche l'import. Les avert
 - Même `series_id` et contenu différent : conflit d'identité ; choix explicite ignorer, remplacer ou importer comme copie.
 - Identifiant différent et contenu identique/similaire : doublon potentiel, présenté à l'utilisateur sans fusion automatique.
 
-La comparaison de contenu ignore uniquement `exported_at` et les différences d'espacement JSON. Les textes, paramètres, ordre, catégories, identifiants et barèmes sont comparés exactement après normalisation Unicode NFC. La comparaison approximative n'est qu'un signal d'alerte, jamais une décision automatique.
+La comparaison de contenu ignore uniquement `exported_at` et les différences d'espacement JSON. Les textes, paramètres, ordre, catégories, identifiants et barèmes sont comparés exactement après normalisation Unicode NFC. La comparaison approximative n'est qu'un signal d'alerte, jamais une décision automatique ; elle n'est pas encore mise en œuvre et sa règle reste **à spécifier**. Seul un contenu identique hors identifiants est signalé comme doublon potentiel.
 
 Importer comme copie crée de nouveaux UUID pour la série, les questions, les réponses et catégories, et reconstruit toutes les références.
 
@@ -191,6 +195,6 @@ L'export RGPD complet est un flux distinct et ne réutilise pas le format d'expo
 ## 10. Artefacts d'implémentation
 
 - `schemas/qcm-series.v1.schema.json` : schéma JSON normatif.
-- `packages/json-contract` : types TypeScript, validateurs Zod, migrations et canonicalisation.
-- Fixtures JSON valides et invalides.
+- `packages/json-contract` : types TypeScript, validateurs Zod, lecture, comparaison, copie et export. Les migrations seront ajoutées avec la version 2.
+- `packages/json-contract/fixtures` : exemples valides et invalides.
 - Tests de validation, import/export aller-retour, migrations, doublons et limites.

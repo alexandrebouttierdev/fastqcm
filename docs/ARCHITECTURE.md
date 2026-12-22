@@ -40,7 +40,7 @@ Flux cible : View → Feature Hook → Use Case/Application Service → Reposito
 
 ## 3. Arborescence monorepo cible
 
-La structure en workspace est validée par [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md). Les dossiers et packages ci-dessous sont créés avec leur premier contenu ; `apps/web`, `packages/domain` et `packages/data` existent.
+La structure en workspace est validée par [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md). Les dossiers et packages ci-dessous sont créés avec leur premier contenu ; `apps/web`, `packages/domain`, `packages/data` et `packages/json-contract` existent.
 
 ~~~text
 fastqcm/
@@ -149,6 +149,6 @@ Erreurs typées, résultat explicite, gestion centrale, logs structurés et Bugs
 ## 9. À arbitrer
 
 - Routage.
-- Bibliothèques de tests property-based et mutation.
+- Bibliothèque de tests de mutation.
 
-Arbitré : workspace, packages et assemblage des dépendances (ADR-0007), contrat Result (ADR-0008), tests unitaires (ADR-0009).
+Arbitré : workspace, packages et assemblage des dépendances (ADR-0007), contrat Result (ADR-0008), tests unitaires (ADR-0009), tests property-based (ADR-0011).

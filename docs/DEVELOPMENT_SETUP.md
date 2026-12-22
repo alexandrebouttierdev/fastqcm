@@ -50,6 +50,7 @@ Copier `apps/web/.env.example` en `apps/web/.env.local`. Le fichier décrit chaq
 - `apps/web/src/components`, `hooks` et `lib` : éléments génériques.
 - `packages/domain` : TypeScript pur.
 - `packages/data` : Dexie et Supabase.
+- `packages/json-contract` : lecture, validation, comparaison et export des fichiers de séries.
 
 Les dépendances autorisées sont décrites dans [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md) et vérifiées par ESLint.
 
