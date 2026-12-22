@@ -10,7 +10,9 @@ export interface SeriesExport {
 }
 
 /** Produit un fichier relu par l'import lui-même : tout export accepté est réimportable. */
-export function writeSeriesFile(input: SeriesExport): Result<Uint8Array, SeriesFileError> {
+export function writeSeriesFile(
+  input: SeriesExport,
+): Result<Uint8Array<ArrayBuffer>, SeriesFileError> {
   const document: SeriesDocumentV1 = {
     schema_version: 1,
     series_id: input.seriesId,

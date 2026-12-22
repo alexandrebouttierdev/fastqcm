@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LibraryServices } from '@/features/library';
 import type { OpenLocalDatabase } from '@/features/system-status';
 import { App } from './App';
 
@@ -22,6 +23,17 @@ vi.mock('virtual:pwa-register/react', () => ({
   },
 }));
 
+/** La bibliothèque a ses propres tests : ici, elle n'est jamais chargée. */
+const libraryServices: LibraryServices = {
+  library: {
+    store: { read: () => new Promise(() => undefined), write: () => new Promise(() => undefined) },
+    generateId: () => 'id',
+    now: () => new Date(0),
+  },
+  requestPersistentStorage: () => Promise.resolve(true),
+  onError: vi.fn(),
+};
+
 function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(ok(undefined))) {
   const onError = vi.fn();
   const onCaughtError = vi.fn();
@@ -30,6 +42,7 @@ function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(
       version="0.1.0"
       environmentName="test"
       openLocalDatabase={openLocalDatabase}
+      libraryServices={libraryServices}
       onError={onError}
     />,
     { onCaughtError },

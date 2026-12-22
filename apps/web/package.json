@@ -12,8 +12,10 @@
   },
   "dependencies": {
     "@bugsnag/js": "^9.1.0",
+    "@fastqcm/application": "workspace:*",
     "@fastqcm/data": "workspace:*",
     "@fastqcm/domain": "workspace:*",
+    "@fastqcm/json-contract": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "workbox-window": "^7.4.1",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.5",

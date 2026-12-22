@@ -7,7 +7,7 @@ import { toSeriesV1 } from './series-content.ts';
 export async function exportSeries(
   { store, now }: Pick<LibraryDependencies, 'store' | 'now'>,
   seriesId: string,
-): Promise<Result<Uint8Array, LibraryError | LibraryStoreError | SeriesFileError>> {
+): Promise<Result<Uint8Array<ArrayBuffer>, LibraryError | LibraryStoreError | SeriesFileError>> {
   const found = await store.read(async (reader) => {
     const series = await reader.getSeries(seriesId);
     const content = series && (await reader.getContent(series.currentVersionId));

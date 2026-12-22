@@ -17,7 +17,7 @@ export interface SystemStatusProps {
   readonly openLocalDatabase: OpenLocalDatabase;
 }
 
-/** Écran technique temporaire : il vérifie le socle et ne préfigure aucun écran produit. */
+/** Élément technique temporaire : il vérifie le socle et ne préfigure aucun écran produit. */
 export function SystemStatus({ version, environmentName, openLocalDatabase }: SystemStatusProps) {
   const isOnline = useOnlineStatus();
   const databaseStatus = useLocalDatabaseStatus(openLocalDatabase);
@@ -27,7 +27,7 @@ export function SystemStatus({ version, environmentName, openLocalDatabase }: Sy
       <h1 id="system-status-title" className="text-2xl font-bold">
         FastQcm
       </h1>
-      <p className="mt-2">Écran technique temporaire.</p>
+      <p className="mt-2">Écran d’essai temporaire.</p>
       <dl className="mt-6 grid grid-cols-2 gap-2" aria-live="polite">
         <dt>Version</dt>
         <dd>{version}</dd>

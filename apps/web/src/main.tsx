@@ -1,8 +1,9 @@
-import { LocalDatabase, openLocalDatabase } from '@fastqcm/data/local';
+import { LocalDatabase, LocalLibraryStore, openLocalDatabase } from '@fastqcm/data/local';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { parseEnvironment } from '@/app/config/environment';
+import type { LibraryServices } from '@/features/library';
 import { createBugsnagReporter } from '@/lib/observability/bugsnag-reporter';
 import { createErrorHandler, installGlobalErrorHandlers } from '@/lib/observability/error-handler';
 import { disabledErrorReporter } from '@/lib/observability/error-reporter';
@@ -53,6 +54,18 @@ const openDatabase = async () => {
   return result;
 };
 
+const libraryServices: LibraryServices = {
+  library: {
+    store: new LocalLibraryStore(database),
+    generateId: () => crypto.randomUUID(),
+    now: () => new Date(),
+  },
+  requestPersistentStorage: async () => navigator.storage.persist(),
+  onError: (error) => {
+    handleError(error, 'application');
+  },
+};
+
 const container = document.getElementById('root');
 if (container === null) {
   throw new Error('Root element not found');
@@ -71,6 +84,7 @@ createRoot(container, {
       version={__APP_VERSION__}
       environmentName={environment.name}
       openLocalDatabase={openDatabase}
+      libraryServices={libraryServices}
       onError={(error) => {
         handleError(error, 'application');
       }}

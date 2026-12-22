@@ -4,6 +4,7 @@ import {
   confirmImport,
   createSubtheme,
   createTheme,
+  ensureSubtheme,
   getLibrary,
   moveSeries,
   moveSubtheme,
@@ -89,6 +90,47 @@ describe('creating', () => {
     expect(await createSubtheme(dependencies, { themeId: 'x', name: 'Physique' })).toMatchObject(
       failsWith('library/not_found'),
     );
+  });
+});
+
+describe('ensuring a subtheme', () => {
+  it('reuses existing names and creates only what is missing', async () => {
+    const { dependencies, history, antiquity } = await createFilledLibrary();
+    const ensure = (themeName: string, subthemeName: string) =>
+      expectOk(ensureSubtheme(dependencies, { themeName, subthemeName }));
+
+    expect(await ensure(' histoire ', 'ANTIQUITÉ')).toEqual(antiquity);
+    expect(await ensure('Histoire', 'Renaissance')).toMatchObject({
+      themeId: history.id,
+      position: 2,
+    });
+    const created = await ensure('Langues', 'Anglais');
+    expect(await ensure('Langues', 'Anglais')).toEqual(created);
+
+    const { themes } = await expectOk(getLibrary(dependencies));
+    expect(themes.map(({ theme, subthemes }) => [theme.name, subthemes.length])).toEqual([
+      ['Histoire', 3],
+      ['Sciences', 0],
+      ['Langues', 1],
+    ]);
+  });
+
+  it('refuses invalid names and archived destinations', async () => {
+    const { dependencies, science, antiquity } = await createFilledLibrary();
+    await expectOk(archiveItem(dependencies, { kind: 'theme', id: science.id }));
+    await expectOk(archiveItem(dependencies, { kind: 'subtheme', id: antiquity.id }));
+
+    for (const [themeName, subthemeName, code] of [
+      ['', 'A', 'library/invalid_name'],
+      ['A', ' ', 'library/invalid_name'],
+      ['Sciences', 'Physique', 'library/archived_destination'],
+      ['Histoire', 'Antiquité', 'library/archived_destination'],
+    ] as const) {
+      expect(await ensureSubtheme(dependencies, { themeName, subthemeName })).toMatchObject(
+        failsWith(code),
+      );
+    }
+    expect((await expectOk(getLibrary(dependencies))).themes).toHaveLength(1);
   });
 });
 

@@ -76,6 +76,56 @@ export async function createSubtheme(
   });
 }
 
+/**
+ * Retrouve par leurs noms un thème et son sous-thème, ou crée ceux qui manquent. Répéter l'appel
+ * ne crée rien de plus.
+ */
+export async function ensureSubtheme(
+  { store, generateId, now }: LibraryDependencies,
+  names: { readonly themeName: string; readonly subthemeName: string },
+): Outcome<Subtheme> {
+  const themeDetails = parseItemDetails({ name: names.themeName });
+  if (!themeDetails.ok) {
+    return themeDetails;
+  }
+  const subthemeDetails = parseItemDetails({ name: names.subthemeName });
+  if (!subthemeDetails.ok) {
+    return subthemeDetails;
+  }
+  return store.write(async (writer) => {
+    const date = now().toISOString();
+    const dates = { createdAt: date, updatedAt: date };
+    const themes = await writer.listThemes();
+    let theme = themes.find(({ name }) => isSameName(name, themeDetails.value.name));
+    if (theme === undefined) {
+      theme = {
+        id: generateId(),
+        ...themeDetails.value,
+        position: nextPosition(themes),
+        ...dates,
+      };
+      await writer.putTheme(theme);
+    }
+    const siblings = await listSiblings(writer, theme.id);
+    const existing = siblings.find(({ name }) => isSameName(name, subthemeDetails.value.name));
+    if (theme.archivedAt !== undefined || existing?.archivedAt !== undefined) {
+      return err(new LibraryError('library/archived_destination'));
+    }
+    if (existing !== undefined) {
+      return ok(existing);
+    }
+    const subtheme: Subtheme = {
+      id: generateId(),
+      themeId: theme.id,
+      ...subthemeDetails.value,
+      position: nextPosition(siblings),
+      ...dates,
+    };
+    await writer.putSubtheme(subtheme);
+    return ok(subtheme);
+  });
+}
+
 /** Remplace le nom et la description. */
 export async function updateTheme(
   { store, now }: LibraryDependencies,
