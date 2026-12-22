@@ -25,15 +25,15 @@ Objectifs :
 
 Principes :
 1. Les données appartiennent à l'utilisateur.
-2. Chaque compte possède une bibliothèque strictement privée.
+2. Chaque compte possède une bibliothèque strictement privée. Le compte est facultatif.
 3. Les questionnaires s'échangent uniquement par fichiers JSON.
-4. Supabase est le stockage cloud central ; IndexedDB conserve une copie locale.
+4. Supabase est le stockage cloud central ; IndexedDB conserve une copie locale, ou l'unique exemplaire sans compte.
 5. Pas de synchronisation temps réel.
 6. Le moteur métier est indépendant de React.
 7. Aucune logique métier dans les vues.
 8. Français uniquement au lancement.
 
-Inclus : authentification, profil, bibliothèque, thèmes/sous-thèmes, Builder, import/export JSON, générateur de prompts, versions, cinq modes de jeu, résultats, historique, XP, niveaux, records, progression, favoris, collections, révision, statistiques, offline, synchronisation, sauvegardes, restauration, préférences et aide.
+Inclus : mode sans compte, authentification, profil, bibliothèque, thèmes/sous-thèmes, Builder, import/export JSON, générateur de prompts, versions, cinq modes de jeu, résultats, historique, XP, niveaux, records, progression, favoris, collections, révision, statistiques, offline, synchronisation, sauvegardes, restauration, préférences et aide.
 
 Exclus : IA intégrée, publicités, abonnement, premium, réseau social, partage par lien, profils publics, collaboration, classement mondial, messagerie, médias dans les questions au MVP, export des statistiques, application native et internationalisation.
 
@@ -120,7 +120,11 @@ Widgets du dashboard : niveau/XP, progression globale, dernières activités, s�
 
 ## 10. Authentification et appareils
 
-Compte obligatoire. Supabase Auth : e-mail/mot de passe, Google OAuth, Apple OAuth. Vérification e-mail, récupération mot de passe, profil modifiable, session persistante et renouvellement automatique. Nombre d'appareils illimité ; liste des sessions et déconnexion distante.
+Compte facultatif. Sans compte, toutes les fonctions sont disponibles sauf la synchronisation, l'usage sur plusieurs appareils, la sauvegarde en ligne et la gestion des sessions. Les données restent dans le navigateur, dans un espace unique sans mot de passe ; l'utilisateur est averti du risque de perte et invité à exporter ses séries.
+
+À la création d'un compte, le transfert des séries et tentatives est proposé, jamais automatique ; les données locales ne sont effacées qu'après un transfert réussi. À la connexion à un compte existant, les bibliothèques restent séparées et l'utilisateur choisit. Voir l'[ADR-0013](DECISIONS/ADR-0013-mode-sans-compte.md).
+
+Avec compte, Supabase Auth : e-mail/mot de passe, Google OAuth, Apple OAuth. Vérification e-mail, récupération mot de passe, profil modifiable, session persistante et renouvellement automatique. Nombre d'appareils illimité ; liste des sessions et déconnexion distante.
 
 ## 11. Architecture et technologies
 
@@ -200,4 +204,4 @@ Développement par phases techniques et modules fonctionnels verticaux. Le choix
 
 ## 20. Points restant à spécifier
 
-Ne pas inventer : formule XP/niveaux ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.
+Ne pas inventer : formule XP/niveaux ; sort des XP et des séries déjà présentes lors du transfert vers un compte ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.

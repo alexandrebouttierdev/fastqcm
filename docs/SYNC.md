@@ -10,6 +10,8 @@
 - Modifications offline envoyées au retour en ligne.
 - Aucun écrasement ou perte silencieuse.
 - Moteur sync indépendant de React.
+- Sans compte : aucune synchronisation ni file d'attente.
+- Une base IndexedDB par compte et une pour l'espace sans compte ([ADR-0013](DECISIONS/ADR-0013-mode-sans-compte.md)).
 
 ## 2. Architecture
 
@@ -78,8 +80,8 @@ Au démarrage, récupérer bibliothèque et historique du compte pour construire
 
 ## 11. Déconnexion
 
-Si changements non synchronisés : avertir, proposer sync ; en cas d'échec, conserver session et données. Après déconnexion confirmée, nettoyer données locales du compte, brouillons, données personnelles, sessions et jetons ; garder préférences globales. Proposer export avant suppression locale et expliquer les limites navigateur.
+Si changements non synchronisés : avertir, proposer sync ; en cas d'échec, conserver session et données. Après déconnexion confirmée, nettoyer données locales du compte, brouillons, données personnelles, sessions et jetons ; garder préférences globales. Proposer export avant suppression locale et expliquer les limites navigateur. La base de l'espace sans compte et celles des autres comptes ne sont jamais touchées.
 
 ## 12. Tests
 
-Crash/reload, idempotence, perte réseau pendant envoi, réponse serveur perdue, dépendances, backoff, conflits multi-appareils, résolution, déconnexion avec données en attente, nouvel appareil, migration IndexedDB, quota et absence de perte après redémarrage.
+Crash/reload, idempotence, perte réseau pendant envoi, réponse serveur perdue, dépendances, backoff, conflits multi-appareils, résolution, déconnexion avec données en attente, isolation des bases locales, transfert depuis l'espace sans compte, nouvel appareil, migration IndexedDB, quota et absence de perte après redémarrage.

@@ -59,4 +59,4 @@ Les dépendances autorisées sont décrites dans [ADR-0007](DECISIONS/ADR-0007-m
 
 `features/system-status`, `Button`, `PageShell`, `ErrorScreen`, `UpdatePrompt` et les icônes seront remplacés après validation des maquettes.
 
-La base locale est ouverte en version 1, sans table. Les tables et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.
+La base locale de l'espace sans compte est ouverte en version 1, sans table. Les tables et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.

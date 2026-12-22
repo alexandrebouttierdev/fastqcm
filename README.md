@@ -48,7 +48,8 @@ La documentation de référence se trouve dans [docs/README.md](docs/README.md).
 - Le moteur QCM et le moteur de synchronisation sont indépendants de React.
 - Aucun accès Supabase direct depuis les vues ou composants de présentation.
 - IndexedDB avec Dexie.js pour le stockage local.
-- Supabase comme stockage cloud central, sans synchronisation temps réel.
+- Compte facultatif : sans compte, les données restent dans le navigateur.
+- Supabase comme stockage cloud central des comptes, sans synchronisation temps réel.
 - Isolation stricte des comptes par Row Level Security (RLS).
 - Échange des questionnaires uniquement par fichiers JSON.
 - Français uniquement pour la première version.
