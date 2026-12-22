@@ -63,6 +63,7 @@ describe('question scale', () => {
     ['single_choice', '+--------'],
     ['single_choice', '--'],
     ['single_choice', '++'],
+    ['single_choice', '++-'],
     ['true_false', '+--'],
     ['true_false', '--'],
     ['multiple_choice', '--'],

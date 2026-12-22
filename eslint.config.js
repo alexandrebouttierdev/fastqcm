@@ -41,7 +41,13 @@ const restrictImports = (...patterns) => ({
 });
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '**/playwright-report/', '**/test-results/']),
+  globalIgnores([
+    '**/dist/',
+    '.stryker-tmp/',
+    '**/coverage/',
+    '**/playwright-report/',
+    '**/test-results/',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

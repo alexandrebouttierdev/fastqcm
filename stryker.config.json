@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["packages/domain/src/**/*.ts", "!**/*.test.ts", "!**/testing.ts", "!**/index.ts"],
+  "vitest": {
+    "configFile": "packages/domain/vitest.config.ts",
+    "dir": "packages/domain",
+    "related": false
+  },
+  "thresholds": { "high": 100, "low": 95, "break": 90 },
+  "reporters": ["clear-text"],
+  "clearTextReporter": { "logTests": false },
+  "concurrency": 3
+}

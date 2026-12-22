@@ -46,6 +46,7 @@ jobs:
       - *node
       - *install
       - run: pnpm test:coverage
+      - run: pnpm test:mutation
 
   build:
     name: Build et test PWA
