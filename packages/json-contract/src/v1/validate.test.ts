@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildInvalidDocument,
   invalidCases,
@@ -7,6 +7,7 @@ import {
   loadValidDocument,
   validDocuments,
 } from '../testing.ts';
+import { seriesDocumentSchemaV1 } from './schema.ts';
 import { validateSeriesDocumentV1 } from './validate.ts';
 
 describe('validateSeriesDocumentV1', () => {
@@ -32,6 +33,26 @@ describe('validateSeriesDocumentV1', () => {
       ok: false,
       error: [{ code: 'unsupported_character', path: ['series', 'title'] }],
     });
+  });
+
+  it('reports a document whose issues exhaust the call stack', () => {
+    vi.spyOn(seriesDocumentSchemaV1, 'safeParse').mockImplementation(() => {
+      throw new RangeError('Maximum call stack size exceeded');
+    });
+
+    expect(validateSeriesDocumentV1(loadValidDocument('minimal'))).toEqual({
+      ok: false,
+      error: [{ code: 'too_large', path: [] }],
+    });
+  });
+
+  it('never hides an unexpected failure', () => {
+    const failure = new TypeError('unexpected');
+    vi.spyOn(seriesDocumentSchemaV1, 'safeParse').mockImplementation(() => {
+      throw failure;
+    });
+
+    expect(() => validateSeriesDocumentV1(loadValidDocument('minimal'))).toThrow(failure);
   });
 
   it('counts Unicode characters, not UTF-16 units', () => {
