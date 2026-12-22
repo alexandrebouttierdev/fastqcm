@@ -43,6 +43,8 @@ Hiérarchie fixe : **Thèmes → Sous-thèmes → Séries de QCM**.
 - Un thème contient plusieurs sous-thèmes.
 - Un sous-thème appartient à un seul thème, sans niveau supplémentaire.
 - Une série appartient à un seul sous-thème.
+- Deux thèmes, ou deux sous-thèmes d'un même thème, ne portent pas le même nom, sans tenir compte des majuscules.
+- Archiver un élément masque son contenu sans le modifier.
 
 L'utilisateur peut créer, modifier, archiver, restaurer, déplacer et fusionner thèmes et sous-thèmes. Les séries peuvent être créées, modifiées, dupliquées, archivées, restaurées, déplacées et exportées. Actions en masse : sélection, archivage, restauration, déplacement, suppression définitive après confirmation et export multi-séries.
 
@@ -70,7 +72,7 @@ Toute modification importante d'une série jouable crée une nouvelle version en
 
 JSON est le seul format d'échange. Le fichier contient version du schéma, identifiant de série, métadonnées, paramètres, questions, réponses, bonnes réponses, explications et barèmes.
 
-Import : sélection, contrôle type/taille, parsing, identification de version, migration éventuelle, validation stricte, détection des doublons, prévisualisation, rapport d'erreurs/avertissements, confirmation puis enregistrement ou ouverture dans le Builder. Aucune correction automatique. Doublons : ignorer, remplacer ou importer comme copie.
+Import : sélection, contrôle type/taille, parsing, identification de version, migration éventuelle, validation stricte, détection des doublons, prévisualisation, rapport d'erreurs/avertissements, confirmation puis enregistrement ou ouverture dans le Builder. Aucune correction automatique. Doublons : ignorer, remplacer ou importer comme copie, selon le cas ([ADR-0014](DECISIONS/ADR-0014-bibliotheque-locale.md)). Un import exige un sous-thème de destination ; sa confirmation vaut validation pédagogique et rend la série jouable.
 
 Limites : fichier 10 Mo ; 250 questions par série ; 2 à 8 réponses ; question 2 000 caractères ; réponse 1 000 caractères ; explication 5 000 caractères.
 
@@ -204,4 +206,4 @@ Développement par phases techniques et modules fonctionnels verticaux. Le choix
 
 ## 20. Points restant à spécifier
 
-Ne pas inventer : formule XP/niveaux ; sort des XP et des séries déjà présentes lors du transfert vers un compte ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.
+Ne pas inventer : formule XP/niveaux ; noms identiques créés sur deux appareils ; suppression définitive et fusion de thèmes ; sort des XP et des séries déjà présentes lors du transfert vers un compte ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.

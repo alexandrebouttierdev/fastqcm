@@ -6,7 +6,7 @@ Le projet est gratuit, open source, sans publicité ni abonnement. Licence : [MI
 
 ## État du projet
 
-Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. Aucune fonctionnalité métier n'est encore développée : l'écran affiché est un écran technique temporaire, dans l'attente des maquettes.
+Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. L'import, l'export, la bibliothèque locale et le calcul du score sont développés, mais aucun écran ne les utilise encore : celui qui est affiché est technique et temporaire, dans l'attente des maquettes.
 
 ## Démarrage
 

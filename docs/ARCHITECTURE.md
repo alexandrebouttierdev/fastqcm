@@ -40,7 +40,7 @@ Flux cible : View → Feature Hook → Use Case/Application Service → Reposito
 
 ## 3. Arborescence monorepo cible
 
-La structure en workspace est validée par [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md). Les dossiers et packages ci-dessous sont créés avec leur premier contenu ; `apps/web`, `packages/domain`, `packages/data` et `packages/json-contract` existent.
+La structure en workspace est validée par [ADR-0007](DECISIONS/ADR-0007-monorepo-et-frontieres.md). Les dossiers et packages ci-dessous sont créés avec leur premier contenu ; `apps/web`, `packages/domain`, `packages/application`, `packages/data` et `packages/json-contract` existent.
 
 ~~~text
 fastqcm/

@@ -162,7 +162,7 @@ Limite connue : si une clé est répétée dans un même objet JSON, seule sa de
 ## 7. Doublons
 
 - Même `series_id` et contenu canonique identique : doublon exact.
-- Même `series_id` et contenu différent : conflit d'identité ; choix explicite ignorer, remplacer ou importer comme copie.
+- Même `series_id` et contenu différent : conflit d'identité ; choix explicite ignorer, remplacer ou importer comme copie. Remplacer crée une nouvelle version et conserve l'ancienne.
 - Identifiant différent et contenu identique/similaire : doublon potentiel, présenté à l'utilisateur sans fusion automatique.
 
 La comparaison de contenu ignore uniquement `exported_at` et les différences d'espacement JSON. Les textes, paramètres, ordre, catégories, identifiants et barèmes sont comparés exactement après normalisation Unicode NFC. La comparaison approximative n'est qu'un signal d'alerte, jamais une décision automatique ; elle n'est pas encore mise en œuvre et sa règle reste **à spécifier**. Seul un contenu identique hors identifiants est signalé comme doublon potentiel.

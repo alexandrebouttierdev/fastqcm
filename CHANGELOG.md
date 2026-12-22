@@ -16,6 +16,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - `packages/json-contract` : lecture et validation des fichiers de séries, détection des doublons, copie et export.
 - Moteur de score dans `packages/domain` et tests de mutation.
 - Une base locale par espace : sans compte ou par compte.
+- Bibliothèque locale : thèmes, sous-thèmes, séries versionnées, import et export, sans écran.
 
 ### Documentation
 - Cahier des charges général.
@@ -35,3 +36,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - ADR-0011 : validation du contrat JSON.
 - ADR-0012 : moteur de score.
 - ADR-0013 : mode sans compte.
+- ADR-0014 : bibliothèque locale.

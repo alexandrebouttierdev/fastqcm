@@ -11,6 +11,7 @@
 - Aucun écrasement ou perte silencieuse.
 - Moteur sync indépendant de React.
 - Sans compte : aucune synchronisation ni file d'attente.
+- Une version de série est enregistrée localement d'un seul bloc ([ADR-0014](DECISIONS/ADR-0014-bibliotheque-locale.md)).
 - Une base IndexedDB par compte et une pour l'espace sans compte ([ADR-0013](DECISIONS/ADR-0013-mode-sans-compte.md)).
 
 ## 2. Architecture

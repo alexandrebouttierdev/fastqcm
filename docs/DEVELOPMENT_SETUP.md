@@ -50,6 +50,7 @@ Copier `apps/web/.env.example` en `apps/web/.env.local`. Le fichier décrit chaq
 - `apps/web/src/features` : une feature par dossier, avec ses composants et hooks.
 - `apps/web/src/components`, `hooks` et `lib` : éléments génériques.
 - `packages/domain` : TypeScript pur, dont le moteur de score.
+- `packages/application` : cas d'usage et interfaces de stockage.
 - `packages/data` : Dexie et Supabase.
 - `packages/json-contract` : lecture, validation, comparaison et export des fichiers de séries.
 
@@ -59,4 +60,4 @@ Les dépendances autorisées sont décrites dans [ADR-0007](DECISIONS/ADR-0007-m
 
 `features/system-status`, `Button`, `PageShell`, `ErrorScreen`, `UpdatePrompt` et les icônes seront remplacés après validation des maquettes.
 
-La base locale de l'espace sans compte est ouverte en version 1, sans table. Les tables et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.
+La base locale de l'espace sans compte contient les tables de la bibliothèque, qu'aucun écran n'utilise encore. Les tables suivantes et la file de synchronisation seront ajoutées par de nouvelles versions. Le client Supabase est prêt mais n'est pas encore utilisé.
