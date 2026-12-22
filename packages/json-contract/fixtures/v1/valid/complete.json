@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "series_id": "0000000d-0000-4000-8000-000000000001",
+  "exported_at": "2026-12-22T12:00:00.000Z",
+  "series": {
+    "title": "Révisions générales",
+    "description": "Un exemple de chaque type de question.",
+    "difficulty": "medium",
+    "settings": {
+      "question_order": "fixed",
+      "answer_order": "shuffled",
+      "timer": {
+        "mode": "whole_series",
+        "seconds": 600
+      },
+      "show_explanations": true,
+      "pass_threshold": 66.67,
+      "category_selection_mode": "balanced"
+    },
+    "categories": [
+      {
+        "id": "0000000c-0000-4000-8000-000000000001",
+        "name": "Géographie"
+      },
+      {
+        "id": "0000000c-0000-4000-8000-000000000002",
+        "name": "Sciences"
+      }
+    ],
+    "questions": [
+      {
+        "id": "0000000a-0000-4000-8000-000000000001",
+        "type": "single_choice",
+        "text": "Quelle est la capitale de l'Italie ?",
+        "answers": [
+          {
+            "id": "0000000b-0000-4000-8000-00000000000a",
+            "text": "Rome",
+            "is_correct": true
+          },
+          {
+            "id": "0000000b-0000-4000-8000-00000000000b",
+            "text": "Milan",
+            "is_correct": false
+          },
+          {
+            "id": "0000000b-0000-4000-8000-00000000000c",
+            "text": "Turin",
+            "is_correct": false
+          }
+        ],
+        "explanation": "Rome est la capitale depuis 1871.",
+        "category_ids": ["0000000c-0000-4000-8000-000000000001"],
+        "is_difficult": false,
+        "scoring": {
+          "points": 1,
+          "penalty_per_wrong_selection": 0
+        }
+      },
+      {
+        "id": "0000000a-0000-4000-8000-000000000002",
+        "type": "multiple_choice",
+        "text": "Quels éléments sont des gaz à température ambiante ?",
+        "answers": [
+          {
+            "id": "0000000b-0000-4000-8000-000000000014",
+            "text": "Oxygène",
+            "is_correct": true
+          },
+          {
+            "id": "0000000b-0000-4000-8000-000000000015",
+            "text": "Azote",
+            "is_correct": true
+          },
+          {
+            "id": "0000000b-0000-4000-8000-000000000016",
+            "text": "Fer",
+            "is_correct": false
+          },
+          {
+            "id": "0000000b-0000-4000-8000-000000000017",
+            "text": "Cuivre",
+            "is_correct": false
+          }
+        ],
+        "category_ids": ["0000000c-0000-4000-8000-000000000002"],
+        "is_difficult": true,
+        "scoring": {
+          "points": 2.5,
+          "penalty_per_wrong_selection": 0.07
+        }
+      },
+      {
+        "id": "0000000a-0000-4000-8000-000000000003",
+        "type": "true_false",
+        "text": "La Lune tourne autour de la Terre.",
+        "answers": [
+          {
+            "id": "0000000b-0000-4000-8000-00000000001e",
+            "text": "Vrai",
+            "is_correct": true
+          },
+          {
+            "id": "0000000b-0000-4000-8000-00000000001f",
+            "text": "Faux",
+            "is_correct": false
+          }
+        ],
+        "category_ids": [
+          "0000000c-0000-4000-8000-000000000001",
+          "0000000c-0000-4000-8000-000000000002"
+        ],
+        "is_difficult": false,
+        "scoring": {
+          "points": 1,
+          "penalty_per_wrong_selection": 0
+        }
+      }
+    ]
+  }
+}

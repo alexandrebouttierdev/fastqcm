@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "series_id": "d6f09f9d-cd89-4d3b-8b2f-4d1f87b2c8a1",
+  "exported_at": "2026-12-19T12:00:00.000Z",
+  "series": {
+    "title": "Les réseaux IP",
+    "description": "Notions fondamentales IPv4.",
+    "difficulty": "easy",
+    "settings": {
+      "question_order": "shuffled",
+      "answer_order": "shuffled",
+      "timer": {
+        "mode": "per_question",
+        "seconds": 30
+      },
+      "show_explanations": true,
+      "pass_threshold": 70,
+      "category_selection_mode": "free"
+    },
+    "categories": [{ "id": "c0f1b1b8-3f5b-4c7e-9c2a-0f7a5a9c1e11", "name": "Adressage" }],
+    "questions": [
+      {
+        "id": "fd65b6ad-7d82-4bb5-b12f-2ac0f66a2c01",
+        "type": "single_choice",
+        "text": "Combien de bits contient une adresse IPv4 ?",
+        "answers": [
+          { "id": "7ef0b3e1-9c56-4d76-a2a5-04b4b1e3d001", "text": "32", "is_correct": true },
+          { "id": "7ef0b3e1-9c56-4d76-a2a5-04b4b1e3d002", "text": "64", "is_correct": false }
+        ],
+        "explanation": "Une adresse IPv4 est codée sur 32 bits.",
+        "category_ids": ["c0f1b1b8-3f5b-4c7e-9c2a-0f7a5a9c1e11"],
+        "is_difficult": false,
+        "scoring": {
+          "points": 1,
+          "penalty_per_wrong_selection": 0
+        }
+      }
+    ]
+  }
+}

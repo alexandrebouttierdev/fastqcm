@@ -1,0 +1,661 @@
+{
+  "base": "valid/complete.json",
+  "cases": [
+    {
+      "name": "titre absent",
+      "acceptedByJsonSchema": false,
+      "remove": ["series", "title"],
+      "issues": [
+        {
+          "code": "missing_property",
+          "path": ["series", "title"]
+        }
+      ]
+    },
+    {
+      "name": "propriété inconnue à la racine",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["author"],
+          "value": "x"
+        }
+      ],
+      "issues": [
+        {
+          "code": "unknown_property",
+          "path": ["author"]
+        }
+      ]
+    },
+    {
+      "name": "propriété inconnue dans une réponse",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers", 1, "hint"],
+          "value": "x"
+        }
+      ],
+      "issues": [
+        {
+          "code": "unknown_property",
+          "path": ["series", "questions", 0, "answers", 1, "hint"]
+        }
+      ]
+    },
+    {
+      "name": "titre de type incorrect",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "title"],
+          "value": 12
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": ["series", "title"]
+        }
+      ]
+    },
+    {
+      "name": "description nulle",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "description"],
+          "value": null
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": ["series", "description"]
+        }
+      ]
+    },
+    {
+      "name": "titre vide",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "title"],
+          "value": ""
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "title"]
+        }
+      ]
+    },
+    {
+      "name": "titre de 121 caractères",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "title"],
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_large",
+          "path": ["series", "title"]
+        }
+      ]
+    },
+    {
+      "name": "identifiant mal formé",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series_id"],
+          "value": "serie-1"
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_format",
+          "path": ["series_id"]
+        }
+      ]
+    },
+    {
+      "name": "date mal formée",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["exported_at"],
+          "value": "22/12/2026"
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_format",
+          "path": ["exported_at"]
+        }
+      ]
+    },
+    {
+      "name": "difficulté inconnue",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "difficulty"],
+          "value": "extreme"
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_value",
+          "path": ["series", "difficulty"]
+        }
+      ]
+    },
+    {
+      "name": "aucune question",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions"],
+          "value": []
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "questions"]
+        }
+      ]
+    },
+    {
+      "name": "une seule réponse",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers"],
+          "value": [
+            {
+              "id": "0000000b-0000-4000-8000-00000000000a",
+              "text": "Rome",
+              "is_correct": true
+            }
+          ]
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "questions", 0, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "chronomètre inconnu",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "settings", "timer", "mode"],
+          "value": "per_answer"
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_value",
+          "path": ["series", "settings", "timer", "mode"]
+        }
+      ]
+    },
+    {
+      "name": "durée présente sans chronomètre",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "settings", "timer", "mode"],
+          "value": "none"
+        }
+      ],
+      "issues": [
+        {
+          "code": "unknown_property",
+          "path": ["series", "settings", "timer", "seconds"]
+        }
+      ]
+    },
+    {
+      "name": "durée absente avec chronomètre",
+      "acceptedByJsonSchema": false,
+      "remove": ["series", "settings", "timer", "seconds"],
+      "issues": [
+        {
+          "code": "missing_property",
+          "path": ["series", "settings", "timer", "seconds"]
+        }
+      ]
+    },
+    {
+      "name": "durée non entière",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "settings", "timer", "seconds"],
+          "value": 1.5
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_type",
+          "path": ["series", "settings", "timer", "seconds"]
+        }
+      ]
+    },
+    {
+      "name": "durée de plus de 24 heures",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "settings", "timer", "seconds"],
+          "value": 86401
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_large",
+          "path": ["series", "settings", "timer", "seconds"]
+        }
+      ]
+    },
+    {
+      "name": "seuil supérieur à 100",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "settings", "pass_threshold"],
+          "value": 101
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_large",
+          "path": ["series", "settings", "pass_threshold"]
+        }
+      ]
+    },
+    {
+      "name": "aucun point",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "scoring", "points"],
+          "value": 0
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "questions", 0, "scoring", "points"]
+        }
+      ]
+    },
+    {
+      "name": "pénalité négative",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 1, "scoring", "penalty_per_wrong_selection"],
+          "value": -1
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "questions", 1, "scoring", "penalty_per_wrong_selection"]
+        }
+      ]
+    },
+    {
+      "name": "deux bonnes réponses en choix unique",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers", 1, "is_correct"],
+          "value": true
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_correct_answers",
+          "path": ["series", "questions", 0, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "aucune bonne réponse en choix unique",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers", 0, "is_correct"],
+          "value": false
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_correct_answers",
+          "path": ["series", "questions", 0, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "aucune bonne réponse en choix multiple",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 1, "answers", 0, "is_correct"],
+          "value": false
+        },
+        {
+          "path": ["series", "questions", 1, "answers", 1, "is_correct"],
+          "value": false
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_correct_answers",
+          "path": ["series", "questions", 1, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "uniquement de bonnes réponses en choix multiple",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 1, "answers", 2, "is_correct"],
+          "value": true
+        },
+        {
+          "path": ["series", "questions", 1, "answers", 3, "is_correct"],
+          "value": true
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_correct_answers",
+          "path": ["series", "questions", 1, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "Vrai et Faux inversés",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 2, "answers", 0, "text"],
+          "value": "Faux"
+        },
+        {
+          "path": ["series", "questions", 2, "answers", 1, "text"],
+          "value": "Vrai"
+        }
+      ],
+      "issues": [
+        {
+          "code": "invalid_true_false_answers",
+          "path": ["series", "questions", 2, "answers"]
+        }
+      ]
+    },
+    {
+      "name": "plusieurs erreurs signalées ensemble",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "title"],
+          "value": ""
+        },
+        {
+          "path": ["series", "questions", 2, "is_difficult"],
+          "value": "non"
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "title"]
+        },
+        {
+          "code": "invalid_type",
+          "path": ["series", "questions", 2, "is_difficult"]
+        }
+      ]
+    },
+    {
+      "name": "date hors UTC",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["exported_at"],
+          "value": "2026-12-22T12:00:00+01:00"
+        }
+      ],
+      "issues": [
+        {
+          "code": "not_utc",
+          "path": ["exported_at"]
+        }
+      ]
+    },
+    {
+      "name": "titre composé d'espaces",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "title"],
+          "value": "  "
+        }
+      ],
+      "issues": [
+        {
+          "code": "blank_text",
+          "path": ["series", "title"]
+        }
+      ]
+    },
+    {
+      "name": "réponse composée d'une espace insécable",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers", 1, "text"],
+          "value": " "
+        }
+      ],
+      "issues": [
+        {
+          "code": "blank_text",
+          "path": ["series", "questions", 0, "answers", 1, "text"]
+        }
+      ]
+    },
+    {
+      "name": "caractère nul dans une explication",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "explanation"],
+          "value": "a\u0000b"
+        }
+      ],
+      "issues": [
+        {
+          "code": "unsupported_character",
+          "path": ["series", "questions", 0, "explanation"]
+        }
+      ]
+    },
+    {
+      "name": "points inférieurs au minimum",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "scoring", "points"],
+          "value": 0.001
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_small",
+          "path": ["series", "questions", 0, "scoring", "points"]
+        }
+      ]
+    },
+    {
+      "name": "points supérieurs au maximum",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "scoring", "points"],
+          "value": 1000.01
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_large",
+          "path": ["series", "questions", 0, "scoring", "points"]
+        }
+      ]
+    },
+    {
+      "name": "points à trois décimales",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "scoring", "points"],
+          "value": 0.125
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_many_decimals",
+          "path": ["series", "questions", 0, "scoring", "points"]
+        }
+      ]
+    },
+    {
+      "name": "pénalité supérieure au maximum",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 1, "scoring", "penalty_per_wrong_selection"],
+          "value": 1000000
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_large",
+          "path": ["series", "questions", 1, "scoring", "penalty_per_wrong_selection"]
+        }
+      ]
+    },
+    {
+      "name": "seuil à trois décimales",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "settings", "pass_threshold"],
+          "value": 69.999
+        }
+      ],
+      "issues": [
+        {
+          "code": "too_many_decimals",
+          "path": ["series", "settings", "pass_threshold"]
+        }
+      ]
+    },
+    {
+      "name": "question et réponse de même identifiant",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "answers", 0, "id"],
+          "value": "0000000a-0000-4000-8000-000000000001"
+        }
+      ],
+      "issues": [
+        {
+          "code": "duplicate_id",
+          "path": ["series", "questions", 0, "answers", 0, "id"]
+        }
+      ]
+    },
+    {
+      "name": "identifiants identiques à la casse près",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 1, "id"],
+          "value": "0000000A-0000-4000-8000-000000000001"
+        }
+      ],
+      "issues": [
+        {
+          "code": "duplicate_id",
+          "path": ["series", "questions", 1, "id"]
+        }
+      ]
+    },
+    {
+      "name": "catégories de même nom",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "categories", 1, "name"],
+          "value": "Géographie"
+        }
+      ],
+      "issues": [
+        {
+          "code": "duplicate_category_name",
+          "path": ["series", "categories", 1, "name"]
+        }
+      ]
+    },
+    {
+      "name": "catégorie inexistante",
+      "acceptedByJsonSchema": true,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "category_ids"],
+          "value": ["0000000c-0000-4000-8000-000000000009"]
+        }
+      ],
+      "issues": [
+        {
+          "code": "unknown_category",
+          "path": ["series", "questions", 0, "category_ids", 0]
+        }
+      ]
+    },
+    {
+      "name": "catégorie référencée deux fois",
+      "acceptedByJsonSchema": false,
+      "set": [
+        {
+          "path": ["series", "questions", 0, "category_ids"],
+          "value": ["0000000c-0000-4000-8000-000000000001", "0000000c-0000-4000-8000-000000000001"]
+        }
+      ],
+      "issues": [
+        {
+          "code": "duplicate_category_reference",
+          "path": ["series", "questions", 0, "category_ids", 1]
+        }
+      ]
+    }
+  ]
+}

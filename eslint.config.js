@@ -19,6 +19,14 @@ const dataPackage = {
   group: ['@fastqcm/data', '@fastqcm/data/*'],
   message: "Seule la racine de composition (src/app) assemble l'accès aux données.",
 };
+const contractPackage = {
+  group: ['@fastqcm/json-contract', 'zod'],
+  message: 'Le domaine ne dépend pas du format d’échange.',
+};
+const nodeBuiltins = {
+  group: ['node:*'],
+  message: 'Ce package s’exécute aussi dans le navigateur.',
+};
 const applicationLayer = {
   group: ['@/app', '@/app/*'],
   message: "src/app dépend des autres dossiers, jamais l'inverse.",
@@ -56,7 +64,12 @@ export default defineConfig(
   },
   {
     files: ['packages/domain/**/*.ts'],
-    rules: restrictImports(uiLibraries, dataLibraries, dataPackage),
+    rules: restrictImports(uiLibraries, dataLibraries, dataPackage, contractPackage),
+  },
+  {
+    files: ['packages/json-contract/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/testing.ts'],
+    rules: restrictImports(uiLibraries, dataLibraries, dataPackage, nodeBuiltins),
   },
   {
     files: ['packages/data/**/*.ts'],
