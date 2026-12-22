@@ -56,7 +56,7 @@ Une question comporte un identifiant, un intitulé, un type, 2 à 8 réponses, l
 
 Paramètres de série : titre, description, difficulté globale (facile/moyen/difficile), ordre et mélange des questions, ordre et mélange des réponses, chronomètre par question ou par série, explications, barème, seuil de réussite, catégories et paramètres de jeu. La difficulté est définie au niveau de la série.
 
-Barème hybride : un point par défaut par question ; points et pénalités personnalisables par question ; seuil de réussite configurable. Les règles exactes d'arrondi, de score négatif, de correction partielle et de normalisation sont **à spécifier**.
+Barème hybride : un point par défaut par question ; points et pénalités personnalisables par question ; seuil de réussite configurable. Les règles d'arrondi, de score négatif, de correction partielle et de normalisation sont définies dans [JSON_SCHEMA.md § 4](JSON_SCHEMA.md).
 
 Le Builder propose :
 - Vue tableau éditable de type tableur pour les modifications rapides.
@@ -130,7 +130,7 @@ Backend : Supabase PostgreSQL, Auth, Storage si nécessaire et Edge Functions po
 
 Architecture Feature-First. Hooks métier dans chaque feature ; hooks génériques dans src/hooks/. Composants propres aux features dans leurs dossiers ; UI générique dans src/components/ui/ ; layout partagé dans src/components/layout/.
 
-Flux : Hooks → Repositories → Services Supabase. Interfaces et implémentations séparées. Aucun appel Supabase dans les vues. Zod centralisé. Erreurs typées par domaine, Result explicite, gestion centralisée, logs structurés, Bugsnag.
+Flux : Hooks → Cas d'usage → Repositories → Sources de données locale ou Supabase. Interfaces et implémentations séparées. Aucun appel Supabase dans les vues. Zod centralisé. Erreurs typées par domaine, Result explicite, gestion centralisée, logs structurés, Bugsnag.
 
 Moteur métier indépendant de React ; hooks adaptateurs ; Phaser réservé au visuel. Moteur de synchronisation indépendant de React.
 
@@ -200,4 +200,4 @@ Développement par phases techniques et modules fonctionnels verticaux. Le choix
 
 ## 20. Points restant à spécifier
 
-Ne pas inventer : règles détaillées score/arrondis/partiel ; formule XP/niveaux ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; schéma relationnel final ; JSON Schema final ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.
+Ne pas inventer : formule XP/niveaux ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.

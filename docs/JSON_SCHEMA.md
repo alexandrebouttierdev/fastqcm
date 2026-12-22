@@ -12,7 +12,7 @@ Ce contrat est utilisé pour l'import/export d'une série. Il ne contient ni don
 
 Le document racine contient :
 - `schema_version` : entier égal à `1`.
-- `series_id` : UUID stable de la série exportée.
+- `series_id` : identité d'échange stable de la série exportée.
 - `exported_at` : date ISO 8601 UTC de génération.
 - `series` : métadonnées, paramètres et questions.
 
@@ -72,7 +72,7 @@ Valeurs autorisées :
 
 Chaque question possède 2 à 8 réponses. Texte question : 1 à 2 000 caractères ; réponse : 1 à 1 000 caractères ; explication facultative : maximum 5 000 caractères.
 
-Les identifiants de série, question, réponse et catégorie sont des UUID. Ils restent stables lors d'un export/import fidèle. Lors d'un import comme copie, l'application génère de nouveaux UUID pour toutes les entités importées et remappe les références.
+Les identifiants de série, question, réponse et catégorie sont des UUID d'échange (`exchange_id` dans DATABASE.md), distincts des clés techniques de la base. Ils restent stables lors d'un export/import fidèle et d'une version à l'autre. Lors d'un import comme copie, l'application génère de nouveaux UUID pour toutes les entités importées et remappe les références.
 
 Les catégories sont facultatives, multiples et définies dans la série. `category_ids` ne peut référencer qu'une catégorie présente dans `series.categories`. Une question peut ne référencer aucune catégorie.
 
@@ -83,7 +83,7 @@ Les catégories sont facultatives, multiples et définies dans la série. `categ
 - `timer.mode` : `none`, `per_question`, `whole_series`.
 - `timer.seconds` : absent si `none`, obligatoire sinon ; entier de 1 à 86 400 secondes.
 - `show_explanations` : booléen.
-- `pass_threshold` : pourcentage de 0 à 100.
+- `pass_threshold` : pourcentage de 0 à 100, deux décimales au maximum.
 - `category_selection_mode` : `free`, `configured`, `balanced`.
 
 Les réglages temporaires d'une partie (nombre de questions, filtres, durée temporaire) ne modifient pas ce contrat ni les paramètres persistants de la série. Les paramètres de répartition par catégorie sont propres à une session et ne sont donc pas exportés dans la version 1.
@@ -91,12 +91,12 @@ Les réglages temporaires d'une partie (nombre de questions, filtres, durée tem
 ## 4. Barème normatif v1
 
 Chaque question possède :
-- `points` : points attribués, nombre strictement positif, défaut 1.
-- `penalty_per_wrong_selection` : pénalité par réponse incorrecte sélectionnée, nombre positif ou nul, défaut 0.
+- `points` : points attribués, de 0,01 à 1 000, deux décimales au maximum, défaut 1.
+- `penalty_per_wrong_selection` : pénalité par réponse incorrecte sélectionnée, nombre positif ou nul, deux décimales au maximum, défaut 0.
 
 Pour une question à réponse unique ou Vrai/Faux :
 - réponse correcte : `points` ;
-- réponse incorrecte ou non répondue : 0.
+- réponse incorrecte ou non répondue : 0. La pénalité est sans effet, puisque le score d'une question n'est jamais négatif ; le Builder ne la propose donc pas pour ces types.
 
 Pour une question à réponses multiples :
 - soit `C` l'ensemble des bonnes réponses et `S` l'ensemble des réponses sélectionnées ;
@@ -122,12 +122,24 @@ Les règles de calcul sont implémentées dans le moteur métier indépendant de
 | Titre | 120 caractères |
 | Description | 2 000 caractères |
 | Nom catégorie | 60 caractères |
+| Points par question | 0,01 à 1 000, deux décimales |
+| Pénalité | 0 à 999 999,99, deux décimales |
+| Seuil de réussite | 0 à 100, deux décimales |
 
 Le Builder peut conserver un brouillon incomplet. Ces contraintes s'appliquent au contrat d'échange et à la validation d'une série jouable.
 
 ## 6. Propriétés inconnues et validation
 
 Le JSON Schema v1 utilise `additionalProperties: false` à chaque niveau. Une propriété inconnue entraîne une erreur de validation ; elle n'est jamais ignorée silencieusement.
+
+Invariants métier bloquants, que le JSON Schema ne vérifie pas :
+- chaque identifiant de question, de réponse et de catégorie est unique dans le document ;
+- `category_ids` ne référence que des catégories de la série ;
+- deux catégories n'ont pas le même nom, par comparaison exacte après normalisation Unicode NFC ;
+- le titre, les questions, les réponses et les noms de catégories ne sont pas composés uniquement d'espaces ;
+- les valeurs numériques respectent les bornes et les deux décimales du § 5.
+
+Un document conforme au JSON Schema peut donc être refusé. Le contrôle des décimales n'utilise pas `multipleOf`, qui refuse à tort des valeurs comme 0,07.
 
 L'import suit cet ordre :
 1. Vérifier extension, taille maximale et encodage UTF-8.

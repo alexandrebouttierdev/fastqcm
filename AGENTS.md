@@ -30,7 +30,7 @@ Ne jamais prétendre qu'un test a réussi sans l'avoir exécuté.
 - Composants propres à leur feature.
 - UI générique dans src/components/ui/.
 - Layout dans src/components/layout/.
-- Flux Hooks → Repositories → Services Supabase.
+- Flux Hooks → Cas d'usage → Repositories → Sources de données locale ou Supabase.
 - Aucun appel Supabase dans les vues.
 - Interfaces et implémentations séparées.
 - Schémas Zod centralisés.

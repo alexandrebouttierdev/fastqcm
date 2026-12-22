@@ -2,7 +2,8 @@
 
 - Statut : **contrat de référence pour l'implémentation initiale**
 - SGBD : PostgreSQL via Supabase
-- Identifiants : UUID générés côté base avec `gen_random_uuid()`
+- Clés techniques : UUID générés par l'application, y compris hors ligne ; `gen_random_uuid()` sert de valeur par défaut
+- Décisions associées : [ADR-0010](DECISIONS/ADR-0010-arbitrages-modele-de-donnees.md)
 - Dates : `timestamptz`, stockées en UTC
 - Convention : noms SQL en `snake_case`
 - Propriétaire : `user_id` référencé à `auth.users(id)`
@@ -12,13 +13,14 @@ Ce document remplace l'ancien modèle conceptuel. Il fixe le modèle relationnel
 ## 1. Décisions structurantes
 
 1. Les questions, réponses et catégories sont **normalisées en tables relationnelles**. Aucun document JSONB ne remplace ces relations.
-2. Une série représente une identité logique ; son contenu est porté par des versions immuables.
+2. Une série représente une identité logique ; son contenu est porté par des versions, immuables dès qu'elles sont jouables.
 3. Chaque version contient ses propres questions, réponses et catégories. Une modification crée une nouvelle version complète.
 4. Une tentative référence obligatoirement la version exacte jouée. Les réponses et l'ordre présenté sont enregistrés séparément.
 5. Les données utilisateur portent un `user_id`. Les relations parent/enfant sont protégées par des clés étrangères composites afin d'empêcher les références croisées entre comptes.
 6. L'archivage et la suppression logique sont deux états distincts.
 7. Les suppressions physiques en cascade ne sont pas utilisées pour les séries, versions et tentatives.
 8. Supabase Auth reste la seule source des identifiants et mots de passe. Aucun secret d'authentification n'est stocké dans les tables métier.
+9. `id` est une clé technique, jamais exportée. `exchange_id` est l'identité portée par le contrat JSON : il est conservé d'une version à l'autre et lors d'un import fidèle, et plusieurs comptes peuvent posséder le même.
 
 ## 2. Tables et colonnes
 
@@ -68,6 +70,7 @@ La hiérarchie est strictement limitée à Thème → Sous-thème → Série. Au
 `qcm_series` est l'identité logique et le point d'attache à la bibliothèque.
 
 - `id uuid primary key default gen_random_uuid()`
+- `exchange_id uuid not null default gen_random_uuid()` (`series_id` du contrat JSON)
 - `user_id uuid not null references auth.users(id)`
 - `subtheme_id uuid not null`
 - `current_version_id uuid null` (version actuellement publiée/jouable)
@@ -77,30 +80,31 @@ La hiérarchie est strictement limitée à Thème → Sous-thème → Série. Au
 - `created_at timestamptz not null default now()`
 - `updated_at timestamptz not null default now()`
 - FK composite : `(subtheme_id, user_id) -> subthemes(id, user_id)`
-- Unique : `(id, user_id)`
+- Unique : `(id, user_id)` et `(user_id, exchange_id)`
 
-`qcm_series_versions` porte une photographie complète et immuable du contenu.
+`qcm_series_versions` porte une photographie complète du contenu, immuable dès le statut `playable`.
 
 - `id uuid primary key default gen_random_uuid()`
 - `user_id uuid not null`
 - `series_id uuid not null`
 - `version_number integer not null check (version_number > 0)`
-- `title text not null` (1–120 caractères)
+- `title text null` (maximum 120 caractères)
 - `description text null` (maximum 2 000 caractères)
 - `status text not null check (status in ('draft','in_review','playable','superseded'))`
-- `difficulty text not null check (difficulty in ('easy','medium','hard'))`
+- `difficulty text null check (difficulty in ('easy','medium','hard'))`
 - `question_order text not null check (question_order in ('fixed','shuffled'))`
 - `answer_order text not null check (answer_order in ('fixed','shuffled'))`
 - `timer_mode text not null check (timer_mode in ('none','per_question','whole_series'))`
 - `timer_seconds integer null check (timer_seconds between 1 and 86400)`
 - CHECK : `(timer_mode = 'none' AND timer_seconds IS NULL) OR (timer_mode <> 'none' AND timer_seconds IS NOT NULL)`
 - `show_explanations boolean not null default true`
-- `pass_threshold numeric(5,2) not null check (pass_threshold between 0 and 100)`
+- `pass_threshold numeric(5,2) null check (pass_threshold between 0 and 100)`
 - `category_selection_mode text not null default 'free' check (category_selection_mode in ('free','configured','balanced'))`
 - `created_by uuid not null references auth.users(id)`
 - `created_at timestamptz not null default now()`
 - `validated_at timestamptz null`
 - `change_summary text null`
+- CHECK : `status in ('draft','in_review') OR (title IS NOT NULL AND btrim(title) <> '' AND difficulty IS NOT NULL AND pass_threshold IS NOT NULL)`
 - FK composite : `(series_id, user_id) -> qcm_series(id, user_id)`
 - Unique : `(series_id, version_number)`, `(id, user_id)` et `(id, series_id, user_id)`
 
@@ -112,30 +116,34 @@ Le statut `playable` de la série est dérivé de la présence d'une version cou
 
 `qcm_questions`
 - `id uuid primary key default gen_random_uuid()`
+- `exchange_id uuid not null default gen_random_uuid()`
 - `user_id uuid not null`
 - `series_version_id uuid not null`
 - `position integer not null check (position >= 0)`
 - `question_type text not null check (question_type in ('single_choice','multiple_choice','true_false'))`
-- `content text not null` (1–2 000 caractères)
+- `content text not null` (maximum 2 000 caractères ; vide autorisé avant publication)
 - `explanation text null` (maximum 5 000 caractères)
 - `is_difficult boolean not null default false`
-- `points numeric(8,2) not null default 1 check (points > 0)`
+- `points numeric(8,2) not null default 1 check (points between 0.01 and 1000)`
 - `penalty_per_wrong_selection numeric(8,2) not null default 0 check (penalty_per_wrong_selection >= 0)`
 - `created_at timestamptz not null default now()`
 - FK composite : `(series_version_id, user_id) -> qcm_series_versions(id, user_id)`
-- Unique : `(series_version_id, position)`, `(id, user_id)` et `(id, series_version_id, user_id)`
+- Unique : `(series_version_id, position)`, `(series_version_id, exchange_id)`, `(id, user_id)` et `(id, series_version_id, user_id)`
 
 `qcm_answers`
 - `id uuid primary key default gen_random_uuid()`
+- `exchange_id uuid not null default gen_random_uuid()`
 - `user_id uuid not null`
 - `question_id uuid not null`
 - `position integer not null check (position between 0 and 7)`
-- `content text not null` (1–1 000 caractères)
+- `content text not null` (maximum 1 000 caractères ; vide autorisé avant publication)
 - `is_correct boolean not null default false`
 - FK composite : `(question_id, user_id) -> qcm_questions(id, user_id)`
-- Unique : `(question_id, position)` et `(id, question_id, user_id)`
+- Unique : `(question_id, position)`, `(question_id, exchange_id)` et `(id, question_id, user_id)`
 
-Règles validées au niveau domaine et revérifiées avant publication :
+Règles validées au niveau domaine et revérifiées par la fonction de publication :
+- 1 à 250 questions par version.
+- Aucun texte de question ou de réponse vide ou composé uniquement d'espaces.
 - 2 à 8 réponses par question.
 - `single_choice` : exactement une réponse correcte.
 - `multiple_choice` : au moins une réponse correcte et au moins une incorrecte.
@@ -144,11 +152,12 @@ Règles validées au niveau domaine et revérifiées avant publication :
 
 `question_categories`
 - `id uuid primary key default gen_random_uuid()`
+- `exchange_id uuid not null default gen_random_uuid()`
 - `user_id uuid not null`
 - `series_version_id uuid not null`
 - `name text not null` (1–60 caractères)
 - FK composite vers `qcm_series_versions(id, user_id)`
-- Unique : `(series_version_id, name)`, `(id, user_id)` et `(id, series_version_id, user_id)`
+- Unique : `(series_version_id, name)`, `(series_version_id, exchange_id)`, `(id, user_id)` et `(id, series_version_id, user_id)`
 
 `question_category_links`
 - `user_id uuid not null`
@@ -169,7 +178,7 @@ Les catégories sont définies à l'échelle d'une version de série et peuvent 
 - `series_id uuid not null`
 - `series_version_id uuid not null`
 - `mode text not null check (mode in ('classic','exam','training','timed','survival'))`
-- `status text not null check (status in ('in_progress','paused','completed','interrupted','abandoned'))`
+- `status text not null check (status in ('in_progress','paused','completed','abandoned'))`
 - `question_count integer not null check (question_count between 1 and 250)`
 - `score numeric(10,2) null`
 - `max_score numeric(10,2) null`
@@ -177,7 +186,9 @@ Les catégories sont définies à l'échelle d'une version de série et peuvent 
 - `completed_at timestamptz null`
 - `elapsed_seconds integer not null default 0 check (elapsed_seconds >= 0)`
 - `settings_snapshot jsonb not null` (réglages temporaires effectifs de cette tentative, validés par Zod)
-- Unique : `(id, series_version_id, user_id)`
+- CHECK : `(status = 'completed') = (score IS NOT NULL AND max_score IS NOT NULL)`
+- CHECK : `(score IS NULL) = (max_score IS NULL)`
+- Unique : `(id, user_id)`, `(id, series_id, user_id)` et `(id, series_version_id, user_id)`
 - FK composite vers série : `(series_id, user_id) -> qcm_series(id, user_id)`
 - FK composite vers version : `(series_version_id, series_id, user_id) -> qcm_series_versions(id, series_id, user_id)`.
 
@@ -192,7 +203,7 @@ Les catégories sont définies à l'échelle d'une version de série et peuvent 
 - `is_flagged boolean not null default false`
 - `time_spent_seconds integer not null default 0 check (time_spent_seconds >= 0)`
 - `question_snapshot jsonb not null` (copie de restitution de la question, réponses et barème)
-- FK composite vers tentative : `(attempt_id, user_id) -> attempts(id, user_id)`
+- FK composite vers tentative : `(attempt_id, series_version_id, user_id) -> attempts(id, series_version_id, user_id)`, qui garantit que la question vient de la version jouée
 - FK composite vers question : `(question_id, series_version_id, user_id) -> qcm_questions(id, series_version_id, user_id)`
 - Unique : `(attempt_id, position)` et `(id, question_id, user_id)`
 
@@ -218,7 +229,7 @@ Les snapshots permettent de restituer une tentative sans dépendre de modificati
 - `reason text not null check (reason in ('correct_answer','pass_bonus','personal_record_bonus','adjustment'))`
 - `amount integer not null check (amount <> 0)`
 - `created_at timestamptz not null default now()`
-- FK composite facultative vers tentative du même utilisateur
+- FK composite facultative : `(attempt_id, user_id) -> attempts(id, user_id)`
 - Une transaction d'XP existante n'est jamais modifiée ; une correction est une nouvelle ligne compensatoire.
 
 `user_progress`
@@ -240,7 +251,7 @@ Les snapshots permettent de restituer une tentative sans dépendre de modificati
 - `attempt_id uuid not null`
 - `updated_at timestamptz not null default now()`
 - Unique : `(user_id, series_id)`
-- FK composites vers série et tentative du même utilisateur.
+- FK composites : `(series_id, user_id) -> qcm_series(id, user_id)` et `(attempt_id, series_id, user_id) -> attempts(id, series_id, user_id)`
 
 Les formules exactes de niveau, d'XP et de maîtrise relèvent du domaine. Les agrégats persistés ne remplacent pas le journal d'XP et l'historique des tentatives.
 
@@ -250,7 +261,7 @@ Les formules exactes de niveau, d'XP et de maîtrise relèvent du domaine. Les a
 
 `favorite_questions`: `user_id`, `question_id`, `created_at`; PK `(user_id, question_id)`. Un favori de question cible l'identité de question d'une version précise. Lors d'une nouvelle version, il ne se reporte pas automatiquement.
 
-`collections`: `id`, `user_id`, `name` (1–100), `description`, `created_at`, `updated_at`, `deleted_at`.
+`collections`: `id`, `user_id`, `name` (1–100), `description`, `created_at`, `updated_at`, `deleted_at` ; unique `(id, user_id)`.
 
 `collection_items`: `collection_id`, `user_id`, `item_type` (`series` ou `question`), `series_id` nullable, `question_id` nullable, `position`; contrainte garantissant exactement une cible selon `item_type`. Toutes les références sont protégées par FK composites de propriétaire.
 
@@ -299,9 +310,9 @@ Voir [RLS.md](./RLS.md) pour les politiques détaillées et les tests d'isolatio
 
 ## 6. Versionnement et cycle de vie
 
-- Brouillon : contenu modifiable.
-- En révision : validation technique puis confirmation pédagogique.
-- Jouable : version immuable.
+- Brouillon : contenu modifiable, éventuellement incomplet.
+- En révision : contenu encore modifiable et éventuellement incomplet ; validation technique puis confirmation pédagogique.
+- Jouable : version complète et immuable. La fonction de publication vérifie toutes les règles du § 2.4 dans la même transaction.
 - Superseded : ancienne version remplacée, conservée pour l'historique.
 - Archivée : état de la série, sans suppression de ses versions.
 - Suppression logique : `deleted_at`, distinct de `archived_at`.

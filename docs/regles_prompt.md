@@ -69,6 +69,8 @@ Titre, thème, description, difficulté, nombre de questions, types, explication
 
 Fichier 10 Mo maximum ; 250 questions par série ; 2 à 8 réponses ; question 2 000 caractères ; réponse 1 000 caractères ; explication 5 000 caractères.
 
+Points par question : 0,01 à 1 000 ; deux décimales au maximum pour les points, les pénalités et le seuil de réussite. Identifiants tous différents ; noms de catégories tous différents ; aucun texte obligatoire vide ou composé uniquement d'espaces.
+
 ## 12. Évolution
 
 Ce document évolue avec l'application et ne remplace jamais le JSON Schema. Toute modification doit rester compatible avec les versions de format prises en charge.

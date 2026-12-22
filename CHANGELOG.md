@@ -28,3 +28,4 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Guide de contribution et instructions agents.
 - ADR initiaux.
 - ADR-0007 à ADR-0009 et guide de démarrage.
+- ADR-0010 : arbitrages du modèle SQL, du contrat JSON et des états de tentative.

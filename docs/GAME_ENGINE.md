@@ -20,7 +20,15 @@ Paramètres persistants : ordre/mélange questions et réponses, chrono, explica
 
 ## 4. États de tentative
 
-États conceptuels : created, in_progress, paused, completed, interrupted, abandoned. Les transitions autorisées doivent être formalisées et testées. Une tentative interrompue/abandonnée n'obtient pas de score final.
+| État | Persisté | Signification |
+|---|---|---|
+| `created` | Non | Partie en préparation, interne au moteur |
+| `in_progress` | Oui | Partie en cours ; état conservé après une fermeture brutale, avec reprise possible |
+| `paused` | Oui | Chronomètre suspendu par l'utilisateur |
+| `completed` | Oui | Partie terminée, avec score final |
+| `abandoned` | Oui | Abandon confirmé, affiché « Interrompue », sans score |
+
+`completed` et `abandoned` sont définitifs. Les transitions autorisées doivent être formalisées et testées.
 
 ## 5. Réponses et navigation
 
@@ -36,7 +44,7 @@ Configuration par série et ajustement avant partie ; par question ou total. Pau
 
 Un point par défaut par question ; points et pénalités personnalisables ; seuil de réussite configurable.
 
-À spécifier avant implémentation : score négatif autorisé, réponses multiples partiellement correctes, arrondis, pourcentage, questions sans réponse, dénominateur si filtres et bonus.
+Le barème normatif, y compris réponses partielles, arrondis, questions sans réponse et score maximal, est défini dans [JSON_SCHEMA.md § 4](JSON_SCHEMA.md). À spécifier avant implémentation : bonus de score éventuels.
 
 Le moteur retourne un détail par question et un total ; aucun calcul dans les composants.
 
@@ -46,7 +54,7 @@ Supporter toute la série ou N questions, ordre fixe/aléatoire, catégories, op
 
 ## 9. Pause, reprise et abandon
 
-Pause : suspendre chrono, persister réponses/progression/temps, autoriser sortie. Reprise : restaurer état exact. Abandon : confirmation, conserver tentative interrompue/abandonnée, aucun score final.
+Pause : suspendre chrono, persister réponses/progression/temps, autoriser sortie. Reprise : restaurer état exact. Abandon : confirmation, passer la tentative à `abandoned` et la conserver, aucun score final.
 
 ## 10. XP et progression
 
