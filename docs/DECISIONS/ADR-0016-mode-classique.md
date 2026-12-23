@@ -36,4 +36,4 @@ Le moteur est dans `packages/domain/src/attempt`, les cas d'usage dans `packages
 - Supprimer définitivement une série efface aussi ses parties ([ADR-0021](ADR-0021-suppression-definitive-d-une-serie.md)).
 - À la synchronisation, les instantanés exigés par PostgreSQL seront construits depuis la version jouée.
 
-À spécifier : les réglages avant partie, le rejeu sur la même version, l'XP, les records et la maîtrise.
+À spécifier : les réglages avant partie, l'XP, les records et la maîtrise.

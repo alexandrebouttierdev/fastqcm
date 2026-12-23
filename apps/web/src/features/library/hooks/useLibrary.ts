@@ -40,6 +40,23 @@ export interface LibraryMessage {
   readonly issues: readonly ContractIssue[];
 }
 
+/** Saisie du guide « Créer avec une IA ». */
+export interface AiForm {
+  readonly request: SeriesRequest;
+  readonly reply: string;
+}
+
+const emptyAiForm: AiForm = {
+  request: {
+    subject: '',
+    title: '',
+    difficulty: 'medium',
+    questionCount: 10,
+    timer: { mode: 'none' },
+  },
+  reply: '',
+};
+
 /** Écran d'import affiché avant l'aperçu. */
 export type ImportStep = 'choice' | 'ai';
 
@@ -54,6 +71,8 @@ export type ImportChoice =
 export function useLibrary({ library, requestPersistentStorage, onError }: LibraryServices) {
   const [overview, setOverview] = useState<LibraryOverview>();
   const [importStep, setImportStep] = useState<ImportStep>();
+  /** Gardée ici : quitter le guide, ou une réponse refusée, ne l'efface pas. */
+  const [aiForm, setAiForm] = useState(emptyAiForm);
   const [draft, setDraft] = useState<SeriesDraft>();
   const [preview, setPreview] = useState<ImportPreview>();
   const [message, setMessage] = useState<LibraryMessage>();
@@ -157,6 +176,7 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
       }
       await showSuccess('La série est enregistrée.', () => {
         setPreview(undefined);
+        setAiForm(emptyAiForm);
       });
       // Sans attendre : certains navigateurs interrogent l'utilisateur.
       requestPersistentStorage().catch(onError);
@@ -230,6 +250,8 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
     lastPlayed: findLastPlayed(visibleSeries),
     draft,
     importStep,
+    aiForm,
+    setAiForm,
     preview,
     message,
     isBusy,

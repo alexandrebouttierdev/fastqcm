@@ -64,7 +64,7 @@ export function AnswerTile({ index, text, isSelected, isLocked, onPick }: Answer
       aria-pressed={isSelected}
       disabled={isLocked}
       onClick={handlePick}
-      className={`relief relative flex min-h-36 w-full items-center justify-center rounded-[26px] px-3.5 pt-14 pb-5 font-display text-[23px]/tight font-extrabold wrap-anywhere whitespace-pre-wrap enabled:cursor-pointer md:text-3xl/tight ${isSelected ? 'motion-safe:animate-squish' : ''} ${
+      className={`relief relative flex min-h-36 w-full items-center justify-center rounded-[26px] px-3.5 pt-14 pb-5 short:min-h-16 short:py-2 short:pl-15 short:text-xl/tight font-display text-[23px]/tight font-extrabold wrap-anywhere whitespace-pre-wrap enabled:cursor-pointer md:text-3xl/tight ${isSelected ? 'motion-safe:animate-squish' : ''} ${
         isDimmed
           ? 'bg-cobalt-edge text-white [--edge:var(--color-cobalt-deep)]'
           : `text-night ${tileTones[index] ?? tileTones[0]}`

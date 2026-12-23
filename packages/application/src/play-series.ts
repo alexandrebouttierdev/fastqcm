@@ -11,6 +11,8 @@ import {
   resumeAttempt,
   startAttempt,
   submitExam,
+  suspendClock,
+  toggleAnswer,
   type Attempt,
   type AttemptMode,
   type Random,
@@ -70,37 +72,67 @@ export function presentSeries(
  * pas d'autre. Sans mode, l'appel ne fait que reprendre.
  */
 export function playSeries(
-  { store, generateId, now, random }: AttemptDependencies,
+  dependencies: AttemptDependencies,
   seriesId: string,
   mode?: AttemptMode,
 ): AttemptOutcome<AttemptView> {
-  return store.write(async (writer) => {
-    const currentVersionId = await findPlayableVersionId(writer, seriesId);
-    if (currentVersionId === undefined) {
-      return err(new AttemptError('attempt/series_unavailable'));
-    }
-    const unfinished = (await writer.listUnfinishedAttempts()).find(
-      (attempt) => attempt.seriesId === seriesId,
-    );
-    if (unfinished !== undefined) {
-      const content = await getPlayedContent(writer, unfinished.seriesVersionId);
-      return save(writer, resumeAttempt(unfinished, now()), content);
-    }
-    if (mode === undefined) {
-      return err(new AttemptError('attempt/not_found'));
-    }
-    const content = await getPlayedContent(writer, currentVersionId);
-    const attempt = startAttempt({
-      id: generateId(),
-      seriesId,
-      seriesVersionId: currentVersionId,
-      mode,
-      content,
-      random,
-      now: now(),
-    });
-    return save(writer, ok(attempt), content);
+  return dependencies.store.write((writer) =>
+    resumeOrStart(dependencies, writer, seriesId, mode === undefined ? undefined : { mode }),
+  );
+}
+
+/**
+ * Rejoue une partie terminée : même version et même mode, dans une nouvelle partie dont l'ordre est
+ * tiré à nouveau. L'ancienne n'est pas modifiée.
+ */
+export function replayAttempt(
+  dependencies: AttemptDependencies,
+  attemptId: string,
+): AttemptOutcome<AttemptView> {
+  return dependencies.store.write(async (writer) => {
+    const played = await writer.getAttempt(attemptId);
+    return played === undefined
+      ? err(new AttemptError('attempt/not_found'))
+      : resumeOrStart(dependencies, writer, played.seriesId, {
+          mode: played.mode,
+          versionId: played.seriesVersionId,
+        });
   });
+}
+
+async function resumeOrStart(
+  { generateId, now, random }: AttemptDependencies,
+  writer: LibraryWriter,
+  seriesId: string,
+  /** Version courante si aucune n'est demandée. */
+  request: { readonly mode: AttemptMode; readonly versionId?: string } | undefined,
+): Promise<Result<AttemptView, AttemptError | ScoringError>> {
+  const currentVersionId = await findPlayableVersionId(writer, seriesId);
+  if (currentVersionId === undefined) {
+    return err(new AttemptError('attempt/series_unavailable'));
+  }
+  const unfinished = (await writer.listUnfinishedAttempts()).find(
+    (attempt) => attempt.seriesId === seriesId,
+  );
+  if (unfinished !== undefined) {
+    const content = await getPlayedContent(writer, unfinished.seriesVersionId);
+    return save(writer, resumeAttempt(unfinished, now()), content);
+  }
+  if (request === undefined) {
+    return err(new AttemptError('attempt/not_found'));
+  }
+  const { mode, versionId = currentVersionId } = request;
+  const content = await getPlayedContent(writer, versionId);
+  const attempt = startAttempt({
+    id: generateId(),
+    seriesId,
+    seriesVersionId: versionId,
+    mode,
+    content,
+    random,
+    now: now(),
+  });
+  return save(writer, ok(attempt), content);
 }
 
 export function submitAnswer(
@@ -110,6 +142,17 @@ export function submitAnswer(
 ): AttemptOutcome<AttemptView> {
   return updateAttempt(dependencies, attemptId, (attempt, content, now) =>
     answerQuestion(attempt, { ...input, content, now }),
+  );
+}
+
+/** Examen : coche ou décoche une réponse. */
+export function toggleExamAnswer(
+  dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
+  attemptId: string,
+  input: { readonly questionId: string; readonly answerId: string },
+): AttemptOutcome<AttemptView> {
+  return updateAttempt(dependencies, attemptId, (attempt, content, now) =>
+    toggleAnswer(attempt, { ...input, content, now }),
   );
 }
 
@@ -161,14 +204,23 @@ export function pausePlaying(
   dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
   attemptId: string,
 ): AttemptOutcome<void> {
-  return endPlaying(dependencies, attemptId, pauseAttempt);
+  return changeState(dependencies, attemptId, pauseAttempt);
+}
+
+/** L'application n'est plus affichée, ou l'est de nouveau : seul le temps affiché est compté. */
+export function setPlayingVisible(
+  dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
+  attemptId: string,
+  isVisible: boolean,
+): AttemptOutcome<void> {
+  return changeState(dependencies, attemptId, isVisible ? resumeAttempt : suspendClock);
 }
 
 export function abandonPlaying(
   dependencies: Pick<AttemptDependencies, 'store' | 'now'>,
   attemptId: string,
 ): AttemptOutcome<void> {
-  return endPlaying(dependencies, attemptId, abandonAttempt);
+  return changeState(dependencies, attemptId, abandonAttempt);
 }
 
 function updateAttempt(
@@ -190,7 +242,7 @@ function updateAttempt(
   });
 }
 
-function endPlaying(
+function changeState(
   { store, now }: Pick<AttemptDependencies, 'store' | 'now'>,
   attemptId: string,
   change: (attempt: Attempt, now: Date) => Result<Attempt, AttemptError>,

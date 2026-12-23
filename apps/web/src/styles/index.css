@@ -4,6 +4,9 @@
 @import '@fontsource/atkinson-hyperlegible/400.css';
 @import '@fontsource/atkinson-hyperlegible/700.css';
 
+/* Téléphone couché : la question et ses réponses doivent tenir ensemble à l'écran. */
+@custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
+
 /* Couleurs du jeu, identiques dans les deux thèmes. Le texte posé dessus est `night` ou blanc. */
 @theme static {
   --font-sans: 'Atkinson Hyperlegible', Verdana, sans-serif;

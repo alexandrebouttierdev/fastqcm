@@ -6,7 +6,10 @@ import {
   openQuestion,
   pausePlaying,
   playSeries,
+  replayAttempt,
+  setPlayingVisible,
   submitAnswer,
+  toggleExamAnswer,
   type AttemptDependencies,
   type AttemptView,
 } from '@fastqcm/application';
@@ -18,6 +21,8 @@ export interface AttemptServices {
   readonly attempts: AttemptDependencies;
   readonly onError: (error: unknown) => void;
 }
+
+type AttemptUpdate = Promise<Result<AttemptView, AppError>>;
 
 /**
  * Ouvre la partie de la série, puis enregistre chaque action avant de l'afficher. Sans mode, elle ne
@@ -33,6 +38,14 @@ export function useAttempt(
   const [errorText, setErrorText] = useState<string>();
   const [isBusy, setIsBusy] = useState(false);
   const isRunning = useRef(false);
+  /** Dernière partie enregistrée, connue avant son affichage. */
+  const savedView = useRef<AttemptView>(undefined);
+  const examActions = useRef(Promise.resolve());
+
+  const show = useCallback((saved: AttemptView) => {
+    savedView.current = saved;
+    setView(saved);
+  }, []);
 
   const showError = useCallback(
     (error: unknown) => {
@@ -55,7 +68,7 @@ export function useAttempt(
           return;
         }
         if (result.ok) {
-          setView(result.value);
+          show(result.value);
         } else {
           showError(result.error);
         }
@@ -69,7 +82,7 @@ export function useAttempt(
     return () => {
       isCurrent = false;
     };
-  }, [attempts, seriesId, mode, showError]);
+  }, [attempts, seriesId, mode, show, showError]);
 
   const run = async <TValue>(
     operation: () => Promise<Result<TValue, AppError>>,
@@ -98,6 +111,39 @@ export function useAttempt(
   };
 
   const current = view?.status === 'in_progress' ? view : undefined;
+  const attemptId = current?.attemptId;
+
+  useEffect(() => {
+    if (attemptId === undefined) {
+      return;
+    }
+    const followVisibility = () => {
+      setPlayingVisible(attempts, attemptId, !document.hidden).then((result) => {
+        if (!result.ok) {
+          showError(result.error);
+        }
+      }, showError);
+    };
+    document.addEventListener('visibilitychange', followVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', followVisibility);
+    };
+  }, [attempts, attemptId, showError]);
+
+  /**
+   * Examen : les réponses restent actives pendant l'enregistrement, les actions rapides attendent
+   * donc leur tour. Celle qui vise une question déjà quittée n'a plus d'objet.
+   */
+  const runInTurn = (operation: (attemptId: string, questionId: string) => AttemptUpdate) => {
+    const questionId = current?.question.id;
+    examActions.current = examActions.current.then(async () => {
+      const saved = savedView.current;
+      if (saved?.status === 'in_progress' && saved.question.id === questionId) {
+        await run(() => operation(saved.attemptId, questionId), show);
+      }
+    });
+    return examActions.current;
+  };
 
   return {
     view,
@@ -106,38 +152,35 @@ export function useAttempt(
     answer: async (answerIds: readonly string[]) => {
       if (current !== undefined) {
         const input = { questionId: current.question.id, answerIds };
-        await run(() => submitAnswer(attempts, current.attemptId, input), setView);
+        await run(() => submitAnswer(attempts, current.attemptId, input), show);
       }
     },
     leaveCurrentQuestion: async () => {
       if (current !== undefined) {
-        await run(() => leaveQuestion(attempts, current.attemptId, current.question.id), setView);
+        await run(() => leaveQuestion(attempts, current.attemptId, current.question.id), show);
       }
     },
-    openQuestion: async (targetQuestionId: string) => {
-      if (current !== undefined) {
-        const input = { questionId: current.question.id, targetQuestionId };
-        await run(() => openQuestion(attempts, current.attemptId, input), setView);
-      }
-    },
-    flag: async (isFlagged: boolean) => {
-      if (current !== undefined) {
-        const input = { questionId: current.question.id, isFlagged };
-        await run(() => flagForReview(attempts, current.attemptId, input), setView);
-      }
-    },
-    handIn: async () => {
-      if (current !== undefined) {
-        await run(() => handInCopy(attempts, current.attemptId, current.question.id), setView);
+    toggleAnswer: (answerId: string) =>
+      runInTurn((id, questionId) => toggleExamAnswer(attempts, id, { questionId, answerId })),
+    openQuestion: (targetQuestionId: string) =>
+      runInTurn((id, questionId) => openQuestion(attempts, id, { questionId, targetQuestionId })),
+    flag: (isFlagged: boolean) =>
+      runInTurn((id, questionId) => flagForReview(attempts, id, { questionId, isFlagged })),
+    handIn: () => runInTurn((id, questionId) => handInCopy(attempts, id, questionId)),
+    replay: async () => {
+      if (view?.status === 'completed') {
+        await run(() => replayAttempt(attempts, view.attemptId), show);
       }
     },
     abandon: async () => {
+      await examActions.current;
       if (current !== undefined) {
         await run(() => abandonPlaying(attempts, current.attemptId), onExit);
       }
     },
     /** Quitte toujours l'écran : sans pause enregistrée, la partie reste en cours et se reprend. */
     quit: async () => {
+      await examActions.current;
       if (current !== undefined) {
         await run(
           () => pausePlaying(attempts, current.attemptId),

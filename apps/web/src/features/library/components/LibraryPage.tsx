@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { IconButton } from '@/components/ui/IconButton';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
 
 export interface LibraryPageProps {
@@ -13,6 +14,7 @@ export interface LibraryPageProps {
 /** Étape de l'import : une colonne étroite, un retour et un titre qui reçoit le focus. */
 export function LibraryPage({ title, backLabel, onBack, children }: LibraryPageProps) {
   const headingRef = useScreenEntry();
+  useBackNavigation(onBack);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5">

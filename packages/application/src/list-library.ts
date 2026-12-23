@@ -13,7 +13,7 @@ import type { LibraryDependencies, LibraryReader, LibraryStoreError } from './li
 /** Partie en cours ou en pause. */
 export interface UnfinishedAttempt {
   readonly mode: AttemptMode;
-  /** Questions répondues en examen, déjà quittées dans les autres modes. */
+  /** Questions répondues en examen ; dans les autres modes, questions quittées ou validées. */
   readonly doneCount: number;
   readonly questionCount: number;
   readonly updatedAt: string;
@@ -136,10 +136,14 @@ function toSummary(series: Series, version: SeriesVersion) {
 }
 
 function toUnfinishedAttempt({ mode, questions, position, updatedAt }: Attempt): UnfinishedAttempt {
-  const answered = questions.filter(({ selectedAnswerIds }) => selectedAnswerIds.length > 0);
+  const isAnswered = (question: Attempt['questions'][number] | undefined) =>
+    question !== undefined && question.selectedAnswerIds.length > 0;
   return {
     mode,
-    doneCount: mode === 'exam' ? answered.length : position,
+    doneCount:
+      mode === 'exam'
+        ? questions.filter(isAnswered).length
+        : position + (isAnswered(questions[position]) ? 1 : 0),
     questionCount: questions.length,
     updatedAt,
   };

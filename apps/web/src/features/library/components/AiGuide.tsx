@@ -1,12 +1,12 @@
 import type { SeriesRequest } from '@fastqcm/application';
-import { useState, type ReactNode, type SyntheticEvent } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { CopiedText } from '@/components/ui/CopiedText';
 import { Field } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
 import { useCopy } from '@/hooks/useCopy';
-import type { LibraryMessage } from '../hooks/useLibrary';
+import type { AiForm, LibraryMessage } from '../hooks/useLibrary';
 import { JsonFileInput, type JsonFileInputProps } from './JsonFileInput';
 import { LibraryMessageView } from './LibraryMessageView';
 import { RequestFields } from './RequestFields';
@@ -14,24 +14,24 @@ import { RequestFields } from './RequestFields';
 /** Au-delà, beaucoup d'IA coupent leur réponse et le fichier devient inutilisable. */
 const LONG_SERIES = 20;
 
-const initialRequest: SeriesRequest = {
-  subject: '',
-  title: '',
-  difficulty: 'medium',
-  questionCount: 10,
-  timer: { mode: 'none' },
-};
-
 export interface AiGuideProps extends JsonFileInputProps {
   readonly message: LibraryMessage | undefined;
+  readonly form: AiForm;
+  readonly onChangeForm: (form: AiForm) => void;
   readonly buildRequest: (request: SeriesRequest) => string;
   readonly onSubmitReply: (reply: string) => void;
 }
 
 /** Trois étapes, hors de l'application pour la deuxième : FastQcm n'appelle aucune IA. */
-export function AiGuide({ message, buildRequest, onSubmitReply, ...fileInput }: AiGuideProps) {
-  const [request, setRequest] = useState(initialRequest);
-  const [reply, setReply] = useState('');
+export function AiGuide({
+  message,
+  form,
+  onChangeForm,
+  buildRequest,
+  onSubmitReply,
+  ...fileInput
+}: AiGuideProps) {
+  const { request, reply } = form;
   const { result, copy, reset } = useCopy();
 
   const handleRequest = (event: SyntheticEvent) => {
@@ -57,7 +57,7 @@ export function AiGuide({ message, buildRequest, onSubmitReply, ...fileInput }: 
           <RequestFields
             request={request}
             onChange={(changes) => {
-              setRequest({ ...request, ...changes });
+              onChangeForm({ ...form, request: { ...request, ...changes } });
               // Le texte copié ne correspond plus à la demande affichée.
               reset();
             }}
@@ -111,7 +111,7 @@ export function AiGuide({ message, buildRequest, onSubmitReply, ...fileInput }: 
               spellCheck={false}
               autoComplete="off"
               onChange={(event) => {
-                setReply(event.target.value);
+                onChangeForm({ ...form, reply: event.target.value });
               }}
               className="field font-mono text-[15px]"
             />

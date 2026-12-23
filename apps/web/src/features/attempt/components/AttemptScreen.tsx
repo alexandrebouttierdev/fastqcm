@@ -3,6 +3,7 @@ import type { AttemptMode } from '@fastqcm/domain';
 import { useState } from 'react';
 import { PageShell, type PageShellProps } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useAttempt, type AttemptServices } from '../hooks/useAttempt';
 import { AttemptAlert } from './AttemptAlert';
 import { AttemptResultView } from './AttemptResultView';
@@ -25,6 +26,8 @@ export function AttemptScreen({ services, seriesId, mode, onExit }: AttemptScree
   const askToLeave = () => {
     setIsLeaving(true);
   };
+  // Retour ne quitte une partie en cours qu'après la même question que la croix.
+  useBackNavigation(view?.status === 'in_progress' ? askToLeave : onExit);
 
   if (view === undefined) {
     return (
@@ -36,7 +39,15 @@ export function AttemptScreen({ services, seriesId, mode, onExit }: AttemptScree
     );
   }
   if (view.status === 'completed') {
-    return <AttemptResultView result={view} onExit={onExit} />;
+    return (
+      <AttemptResultView
+        result={view}
+        errorText={errorText}
+        isBusy={isBusy}
+        onReplay={() => void attempt.replay()}
+        onExit={onExit}
+      />
+    );
   }
 
   return (
@@ -58,7 +69,7 @@ export function AttemptScreen({ services, seriesId, mode, onExit }: AttemptScree
           <ExamView
             attempt={view}
             isBusy={isBusy}
-            onAnswer={(answerIds) => void attempt.answer(answerIds)}
+            onToggle={(answerId) => void attempt.toggleAnswer(answerId)}
             onOpen={attempt.openQuestion}
             onFlag={(isFlagged) => void attempt.flag(isFlagged)}
             onHandIn={() => void attempt.handIn()}

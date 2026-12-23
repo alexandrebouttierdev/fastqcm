@@ -58,7 +58,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
       tabIndex={-1}
       className={
         isClassic
-          ? 'max-w-3xl text-[32px]/tight text-balance whitespace-pre-wrap md:text-5xl/tight'
+          ? 'max-w-3xl text-[32px]/tight text-balance whitespace-pre-wrap md:text-5xl/tight short:text-2xl/tight'
           : 'text-[25px]/tight text-balance whitespace-pre-wrap max-[359px]:text-[22px]'
       }
     >
@@ -91,7 +91,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
       </ScreenHeader>
 
       {isClassic ? (
-        <div className="flex min-h-44 flex-1 motion-safe:animate-drop-in flex-col items-center justify-center rounded-[30px] bg-white p-6 text-center text-night shadow-[0_8px_0_var(--color-cobalt-edge)]">
+        <div className="flex min-h-44 flex-1 motion-safe:animate-drop-in flex-col items-center justify-center rounded-[30px] bg-white p-6 text-center short:min-h-16 short:py-2 text-night shadow-[0_8px_0_var(--color-cobalt-edge)]">
           {heading}
           {hint}
         </div>
@@ -104,7 +104,11 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
 
       <ul
         aria-labelledby="question-text"
-        className={hasTiles ? 'mt-1 grid grid-cols-2 gap-x-3 gap-y-5' : 'mt-1 flex flex-col gap-3'}
+        className={
+          hasTiles
+            ? 'mt-1 grid grid-cols-2 gap-x-3 gap-y-5'
+            : 'mt-1 flex flex-col gap-3 short:grid short:grid-cols-2'
+        }
       >
         {question.answers.map(({ id, text }, index) => {
           const option = {

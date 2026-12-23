@@ -11,7 +11,8 @@ import { AnswerRow } from './AnswerOption';
 export interface ExamQuestionProps {
   readonly attempt: ExamAttempt;
   readonly isBusy: boolean;
-  readonly onAnswer: (answerIds: readonly string[]) => void;
+  /** Coche ou décoche une réponse. */
+  readonly onToggle: (answerId: string) => void;
   readonly onOpen: (questionId: string) => void;
   readonly onFlag: (isFlagged: boolean) => void;
   readonly onShowCopy: () => void;
@@ -25,7 +26,7 @@ export interface ExamQuestionProps {
 export function ExamQuestion({
   attempt,
   isBusy,
-  onAnswer,
+  onToggle,
   onOpen,
   onFlag,
   onShowCopy,
@@ -37,14 +38,6 @@ export function ExamQuestion({
   const selected = question.selectedAnswerIds;
   const previous = copy[questionNumber - 2];
   const next = copy[questionNumber];
-
-  const pick = (id: string) => {
-    if (selected.includes(id)) {
-      onAnswer(selected.filter((selectedId) => selectedId !== id));
-    } else {
-      onAnswer(isMultiple ? [...selected, id] : [id]);
-    }
-  };
 
   return (
     <>
@@ -93,7 +86,7 @@ export function ExamQuestion({
                 isLocked={false}
                 isMultiple={isMultiple}
                 onPick={() => {
-                  pick(id);
+                  onToggle(id);
                 }}
               />
             </AnswerItem>
@@ -132,6 +125,8 @@ function StepButton({ icon, label, target, onOpen }: StepButtonProps) {
   return (
     <button
       type="button"
+      // Avancer vite de plusieurs questions est voulu : voir double-click-guard.
+      data-repeatable
       aria-label={label}
       title={label}
       disabled={target === undefined}

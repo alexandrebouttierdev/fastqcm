@@ -13,6 +13,8 @@ import {
   scorePlayedAttempt,
   startAttempt,
   submitExam,
+  suspendClock,
+  toggleAnswer,
   type Attempt,
   type AttemptMode,
 } from './attempt.ts';
@@ -258,6 +260,22 @@ describe('pausing and resuming', () => {
   });
 });
 
+describe('hiding the application', () => {
+  it('stops counting the time until the attempt is resumed', () => {
+    const hidden = unwrap(suspendClock(start(), at(5)));
+    expect(hidden).toMatchObject({ status: 'in_progress', updatedAt: at(5).toISOString() });
+    expect(hidden.clockStartedAt).toBeUndefined();
+
+    const shown = unwrap(resumeAttempt(hidden, at(100)));
+    const id = shown.questions[0]?.questionId ?? '';
+    expect(getElapsedMs(unwrap(advance(shown, id, 103)))).toBe(8000);
+  });
+
+  it('refuses an attempt that is not in progress', () => {
+    expect(suspendClock(paused(), at(2))).toMatchObject(failsWith('attempt/not_in_progress'));
+  });
+});
+
 describe('abandoning', () => {
   it('ends the attempt without a score', () => {
     expect(abandoned()).toMatchObject({
@@ -302,6 +320,26 @@ describe('exam', () => {
 
     attempt = unwrap(answer(attempt, 'single', ''));
     expect(attempt.questions[0]?.selectedAnswerIds).toEqual([]);
+  });
+
+  it('toggles answers from the saved selection', () => {
+    const toggle = (attempt: Attempt, questionId: string, answerId: string) =>
+      toggleAnswer(attempt, { questionId, answerId, content, now: at(0) });
+    const select = (attempt: Attempt, questionId: string, answers: string) =>
+      Array.from(answers).reduce(
+        (changed, answerId) => unwrap(toggle(changed, questionId, answerId)),
+        attempt,
+      ).questions[attempt.position]?.selectedAnswerIds;
+
+    expect(select(exam(), 'single', 'ab')).toEqual(['b']);
+    expect(select(exam(), 'single', 'aa')).toEqual([]);
+    const multiple = unwrap(goTo(exam(), 'single', 'multiple'));
+    expect(select(multiple, 'multiple', 'ba')).toEqual(['a', 'b']);
+    expect(select(multiple, 'multiple', 'bab')).toEqual(['a']);
+    expect(toggle(exam(), 'multiple', 'a')).toMatchObject(
+      failsWith('attempt/not_current_question'),
+    );
+    expect(toggle(start(), 'single', 'a')).toMatchObject(failsWith('attempt/not_allowed_in_mode'));
   });
 
   it('still refuses an impossible answer', () => {

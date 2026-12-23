@@ -45,6 +45,8 @@ export {
   scorePlayedAttempt,
   startAttempt,
   submitExam,
+  suspendClock,
+  toggleAnswer,
   type Attempt,
   type AttemptMode,
   type AttemptQuestion,

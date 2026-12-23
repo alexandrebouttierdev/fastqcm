@@ -37,7 +37,7 @@ export interface Attempt {
   readonly questions: readonly AttemptQuestion[];
   /** Index de la question présentée. */
   readonly position: number;
-  /** Début de la mesure en cours, présent uniquement si la partie est `in_progress`. */
+  /** Début de la mesure en cours. Absent si la partie n'est pas `in_progress` ou plus affichée. */
   readonly clockStartedAt?: string;
   readonly startedAt: string;
   readonly updatedAt: string;
@@ -127,6 +127,35 @@ export function answerQuestion(
   });
 }
 
+export interface ToggleInput {
+  readonly questionId: string;
+  readonly answerId: string;
+  readonly content: SeriesContent;
+  readonly now: Date;
+}
+
+/**
+ * Examen : coche ou décoche une réponse à partir de la sélection enregistrée. Hors réponses
+ * multiples, la réponse cochée remplace la précédente.
+ */
+export function toggleAnswer(
+  attempt: Attempt,
+  { questionId, answerId, content, now }: ToggleInput,
+): Result<Attempt, AttemptError | ScoringError> {
+  const current = readExamQuestion(attempt, questionId);
+  if (!current.ok) {
+    return current;
+  }
+  const { selectedAnswerIds } = current.value;
+  const isMultiple =
+    content.questions.find(({ id }) => id === questionId)?.type === 'multiple_choice';
+  const kept = isMultiple ? selectedAnswerIds : [];
+  const answerIds = selectedAnswerIds.includes(answerId)
+    ? kept.filter((id) => id !== answerId)
+    : [...kept, answerId];
+  return answerQuestion(attempt, { questionId, answerIds, content, now });
+}
+
 export interface AdvanceInput {
   readonly questionId: string;
   readonly content: SeriesContent;
@@ -213,6 +242,16 @@ export function pauseAttempt(attempt: Attempt, now: Date): Result<Attempt, Attem
 }
 
 /**
+ * Arrête la mesure du temps sans mettre la partie en pause : l'application n'est plus affichée.
+ * `resumeAttempt` la relance.
+ */
+export function suspendClock(attempt: Attempt, now: Date): Result<Attempt, AttemptError> {
+  return attempt.status === 'in_progress'
+    ? ok(stopClock(measureTime(attempt, now)))
+    : err(new AttemptError('attempt/not_in_progress'));
+}
+
+/**
  * Reprend une partie en pause, ou fermée brutalement. Dans ce second cas, le temps écoulé depuis la
  * dernière action enregistrée n'est pas compté : rien ne dit que la partie était encore affichée.
  */
@@ -248,7 +287,7 @@ export function scorePlayedAttempt(
   });
 }
 
-/** Durée de jeu, pauses exclues. */
+/** Durée de jeu, sans les pauses ni le temps où l'application n'était pas affichée. */
 export function getElapsedMs({ questions }: Pick<Attempt, 'questions'>): number {
   return questions.reduce((total, { timeSpentMs }) => total + timeSpentMs, 0);
 }

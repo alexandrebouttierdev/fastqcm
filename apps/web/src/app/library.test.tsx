@@ -336,12 +336,33 @@ describe('managing the library', () => {
     expect(unload.defaultPrevented).toBe(true);
 
     await click('Retirer la question');
+    await click('Garder la question');
+    await click('Retirer la question');
+    await click('Retirer la question');
     await click('Retour à la bibliothèque');
     await click('Continuer la modification');
     await click('Retour à la bibliothèque');
     await click('Quitter sans enregistrer');
     expect(screen.getByRole('listitem')).toHaveTextContent(`${title}3 questions`);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('neither saves on Enter nor loses answers when the type changes back', async () => {
+    await importSample();
+    await click(`Modifier ${title}`);
+    await screen.findByRole('heading', { name: 'Modifier la série' });
+    await replace('Titre', 'Brouillon{Enter}');
+    expect(screen.getByRole('heading', { name: 'Modifier la série' })).toBeVisible();
+
+    await click(/^1\. Quelle est/);
+    const type = screen.getByLabelText('Type');
+    await userEvent.selectOptions(type, 'Vrai/Faux');
+    expect(screen.getByLabelText('Réponse 1')).toHaveValue('Vrai');
+    await userEvent.selectOptions(type, 'Réponse unique');
+
+    expect(screen.getByLabelText('Réponse 1')).toHaveValue('Rome');
+    expect(screen.getByLabelText('Réponse 1 : bonne réponse')).toBeChecked();
+    expect(screen.getByLabelText('Réponse 3')).toHaveValue('Turin');
   });
 
   it('closes the editor directly when nothing changed', async () => {
@@ -385,6 +406,16 @@ describe('creating a series with an AI', () => {
     await userEvent.paste(reply);
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier la réponse' }));
   };
+
+  it('keeps what was typed when leaving the guide', async () => {
+    await openGuide();
+    const subject = () => screen.getByRole('textbox', { name: /^Sujet et niveau/ });
+    await userEvent.type(subject(), 'Les volcans');
+    await userEvent.click(screen.getByRole('button', { name: 'Retour au choix de l’import' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Créer avec une IA/ }));
+
+    expect(subject()).toHaveValue('Les volcans');
+  });
 
   it('copies the request, then imports the reply', async () => {
     await openGuide();

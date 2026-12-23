@@ -35,6 +35,16 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Mesure des visites avec Vercel Web Analytics, sur le site Vercel seulement.
 - Sons de réponse, de réussite et d'échec, avec un bouton pour les couper.
 - Jeu animé : arrivée des questions et des réponses, mascotte, éclats et confettis avec Phaser.
+- Bouton « Rejouer » à la fin d'une partie, sur la même version et dans le même mode.
+
+### Corrigé
+- Un double-clic ne rend plus une copie d'examen et ne saute plus de question.
+- L'examen n'oublie plus de réponse quand on coche vite.
+- Le bouton Retour du navigateur ou du téléphone ferme l'écran affiché au lieu de quitter l'application.
+- La durée d'une partie ne compte plus le temps où l'application est masquée, et la progression compte la question validée.
+- Éditeur : changer de type ne perd plus les réponses, retirer une question demande confirmation et Entrée n'enregistre plus la série.
+- Le guide « Créer avec une IA » garde la saisie quand on le quitte.
+- Téléphone couché : la question et ses réponses tiennent ensemble à l'écran en mode classique.
 
 ### Documentation
 - Cahier des charges général.

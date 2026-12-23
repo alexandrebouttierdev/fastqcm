@@ -1,5 +1,6 @@
-import { changeQuestionType, setCorrectAnswer, type DraftQuestion } from '@fastqcm/application';
+import { setCorrectAnswer, type DraftQuestion } from '@fastqcm/application';
 import { SERIES_LIMITS } from '@fastqcm/json-contract';
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
@@ -11,6 +12,7 @@ export interface QuestionEditorProps {
   readonly canRemove: boolean;
   readonly generateId: () => string;
   readonly onChange: (question: DraftQuestion) => void;
+  readonly onChangeType: (type: DraftQuestion['type']) => void;
   readonly onRemove: () => void;
 }
 
@@ -19,8 +21,10 @@ export function QuestionEditor({
   canRemove,
   generateId,
   onChange,
+  onChangeType,
   onRemove,
 }: QuestionEditorProps) {
+  const [isRemoving, setIsRemoving] = useState(false);
   const { type, text, answers, explanation } = question;
   const isTrueFalse = type === 'true_false';
   const isMultiple = type === 'multiple_choice';
@@ -41,8 +45,7 @@ export function QuestionEditor({
         <select
           value={type}
           onChange={(event) => {
-            const next = event.target.value as DraftQuestion['type'];
-            onChange(changeQuestionType(question, next, generateId));
+            onChangeType(event.target.value as DraftQuestion['type']);
           }}
           className="field"
         >
@@ -130,12 +133,39 @@ export function QuestionEditor({
           className="field"
         />
       </Field>
-      <div>
-        <Button isCompact disabled={!canRemove} onClick={onRemove}>
-          <Icon name="trash" size={20} />
-          Retirer la question
-        </Button>
-      </div>
+      {isRemoving ? (
+        <div className="flex flex-col gap-3.5 rounded-2xl border-2 border-ko p-3">
+          <p>
+            <strong>Retirer cette question&nbsp;?</strong> Son texte, ses réponses et son
+            explication seront perdus à l’enregistrement.
+          </p>
+          <Button
+            isCompact
+            autoFocus
+            onClick={() => {
+              setIsRemoving(false);
+            }}
+          >
+            Garder la question
+          </Button>
+          <Button tone="ko" isCompact onClick={onRemove}>
+            Retirer la question
+          </Button>
+        </div>
+      ) : (
+        <div>
+          <Button
+            isCompact
+            disabled={!canRemove}
+            onClick={() => {
+              setIsRemoving(true);
+            }}
+          >
+            <Icon name="trash" size={20} />
+            Retirer la question
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ChoiceCard } from '@/components/ui/ChoiceCard';
 import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
 import type { AttemptServices } from '../hooks/useAttempt';
 import { useSeriesPresentation } from '../hooks/useSeriesPresentation';
@@ -44,6 +45,7 @@ export interface ModeChoiceProps {
 export function ModeChoice({ services, seriesId, onChoose, onExit }: ModeChoiceProps) {
   const { presentation, errorText } = useSeriesPresentation(services, seriesId);
   const headingRef = useScreenEntry(presentation);
+  useBackNavigation(onExit);
 
   return (
     <PageShell>

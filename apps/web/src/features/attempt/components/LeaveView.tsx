@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 
 export interface LeaveViewProps {
   readonly isBusy: boolean;
@@ -11,6 +12,7 @@ export interface LeaveViewProps {
 
 export function LeaveView({ isBusy, onContinue, onPause, onAbandon }: LeaveViewProps) {
   const [isAbandoning, setIsAbandoning] = useState(false);
+  useBackNavigation(onContinue);
 
   return (
     <section aria-labelledby="leave-title" className="my-auto flex flex-col gap-6">

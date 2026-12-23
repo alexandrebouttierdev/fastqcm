@@ -9,6 +9,7 @@ import { useScreenEntry } from '@/hooks/useScreenEntry';
 import { playSound } from '@/lib/sounds';
 import { usePlayEffect } from '../effects/effects-context';
 import { formatDuration, formatNumber, outcomeLabels } from '../labels';
+import { AttemptAlert } from './AttemptAlert';
 import { Confetti } from './Confetti';
 
 const outcomeTones: Readonly<Record<QuestionOutcome, { className: string; icon?: IconName }>> = {
@@ -20,10 +21,19 @@ const outcomeTones: Readonly<Record<QuestionOutcome, { className: string; icon?:
 
 export interface AttemptResultViewProps {
   readonly result: AttemptResult;
+  readonly errorText: string | undefined;
+  readonly isBusy: boolean;
+  readonly onReplay: () => void;
   readonly onExit: () => void;
 }
 
-export function AttemptResultView({ result, onExit }: AttemptResultViewProps) {
+export function AttemptResultView({
+  result,
+  errorText,
+  isBusy,
+  onReplay,
+  onExit,
+}: AttemptResultViewProps) {
   const { passed, percentage, score, maxScore, passThreshold, elapsedMs, questions } = result;
   const correctionRef = useRef<HTMLHeadingElement>(null);
   const headingRef = useScreenEntry();
@@ -89,6 +99,10 @@ export function AttemptResultView({ result, onExit }: AttemptResultViewProps) {
       >
         Lire la correction
       </Button>
+      <Button isWide disabled={isBusy} onClick={onReplay}>
+        Rejouer
+      </Button>
+      <AttemptAlert text={errorText} />
       <Button tone="link" isWide onClick={onExit}>
         Retour à la bibliothèque
       </Button>

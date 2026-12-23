@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
 import { countLabel, toLetter } from '../labels';
 
@@ -23,6 +24,10 @@ export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
   const { copy, question, questionNumber } = attempt;
   const [isConfirming, setIsConfirming] = useState(false);
   const headingRef = useScreenEntry();
+  const returnToQuestion = () => {
+    onOpen(question.id);
+  };
+  useBackNavigation(returnToQuestion);
 
   const answerCount = Math.max(...copy.map(({ selection }) => selection.length));
   const blocks = Array.from({ length: Math.ceil(copy.length / BLOCK_SIZE) }, (_, index) =>
@@ -37,9 +42,7 @@ export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
             icon="back"
             label={`Revenir à la question ${String(questionNumber)}`}
             disabled={isBusy}
-            onClick={() => {
-              onOpen(question.id);
-            }}
+            onClick={returnToQuestion}
           />
           <h1 ref={headingRef} tabIndex={-1} className="text-[28px]">
             Ma copie

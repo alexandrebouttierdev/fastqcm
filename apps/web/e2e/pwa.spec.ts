@@ -75,6 +75,12 @@ test('imports a series, keeps it offline and exports it unchanged', async ({ pag
   expect(exported).toEqual({ ...original, exported_at: expect.any(String) as unknown });
 });
 
+/**
+ * Un joueur lit la question avant de répondre. Plus tôt et au même endroit, son clic est pris pour
+ * la fin d'un double-clic et ignoré (ADR-0025).
+ */
+const readQuestion = (page: Page) => page.waitForTimeout(600);
+
 /** Une partie sans réseau, au clavier uniquement. */
 async function startOffline(page: Page, context: BrowserContext, mode: RegExp) {
   await page.goto('./');
@@ -205,6 +211,7 @@ test('keeps headers and actions visible while the content scrolls', async ({ pag
     await button('Jouer Révisions générales').click();
     await button(mode).click();
     await expectVisible('Passer sans répondre');
+    await readQuestion(page);
     await button(/^Turin/).click();
     await expectVisible('Suivante');
     if (mode.source.includes('Entr')) {
@@ -262,6 +269,7 @@ test('draws effects during a game, then clears them, unless motion is reduced', 
   const start = async () => {
     await page.getByRole('button', { name: 'Jouer Révisions générales' }).click();
     await page.getByRole('button', { name: /^Entraînement/ }).click();
+    await readQuestion(page);
   };
   const leave = async () => {
     await page.getByRole('button', { name: 'Quitter la partie' }).click();
@@ -378,6 +386,7 @@ test('creates a series with an external AI, offline except for the AI', async ({
 
   await page.getByRole('button', { name: 'Jouer Le système solaire' }).click();
   await page.getByRole('button', { name: /^Entraînement/ }).click();
+  await readQuestion(page);
   await page.getByRole('button', { name: 'Jupiter' }).click();
   await expect(page.getByRole('heading', { name: 'Bien joué !' })).toBeVisible();
 });
@@ -411,4 +420,87 @@ test('publishes the official rules for external AIs', async ({ page }) => {
 
   expect(response.ok()).toBe(true);
   expect(await response.text()).toBe(readFileSync(rulesFile, 'utf8'));
+});
+
+test('ignores the second click of a double click once the screen has changed', async ({ page }) => {
+  await page.goto('./');
+  await importSeries(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const clickTwice = async (name: string | RegExp) => {
+    const box = await button(name).boundingBox();
+    if (box === null) throw new Error('Missing button');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    // Assez pour que l'écran change, assez peu pour rester un double-clic.
+    await page.waitForTimeout(200);
+    await page.mouse.click(x, y);
+  };
+  // Remonter de deux écrans d'un geste reste possible.
+  await button('Importer / Créer').click();
+  await button(/^Créer avec une IA/).click();
+  await clickTwice(/^Retour/);
+  await expect(button('Importer / Créer')).toBeVisible();
+  await clickTwice('Jouer Révisions générales');
+  await readQuestion(page);
+  await button(/^Classique/).click();
+  await readQuestion(page);
+  await button(/^Milan/).click();
+  await expect(page.getByText('Réponse enregistrée.')).toBeVisible();
+  await clickTwice('Suivante');
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('heading', { name: /gaz/ })).toBeVisible();
+  await button('Quitter la partie').click();
+  await button('Abandonner la partie').click();
+  await button('Confirmer l’abandon').click();
+
+  await button('Jouer Révisions générales').click();
+  await button(/^Examen/).click();
+  await clickTwice('Question suivante');
+  await expect(page.getByText('Question 3 sur 3')).toBeVisible();
+  await button(/^Ma copie/).click();
+  // « Rendre ma copie » prend sa place : un clic immédiat serait lui aussi ignoré.
+  await readQuestion(page);
+  await clickTwice('Rendre ma copie');
+  await expect(button('Confirmer et rendre ma copie')).toBeVisible();
+});
+
+test('follows the back button from screen to screen, even after a reload', async ({ page }) => {
+  await page.goto('./');
+  await importSeries(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const hasScreenEntry = (expected: boolean) =>
+    expect.poll(() => page.evaluate(() => history.state !== null)).toBe(expected);
+  await button('Jouer Révisions générales').click();
+  await button(/^Classique/).click();
+  // Pendant l'ouverture de la partie, Retour ramène directement à la bibliothèque.
+  await expect(page.getByRole('heading', { name: /capitale/ })).toBeVisible();
+  await hasScreenEntry(true);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'On fait une pause ?' })).toBeVisible();
+  await button('Continuer la partie').click();
+  await button(/^Rome/).click();
+  await expect(page.getByText('Réponse enregistrée.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('1/3')).toBeVisible();
+  await hasScreenEntry(false);
+  await button('Reprendre la partie').click();
+  await expect(page.getByRole('heading', { name: /capitale/ })).toBeVisible();
+  await hasScreenEntry(true);
+  await page.goBack();
+  await button('Quitter et reprendre plus tard').click();
+  await expect(button('Reprendre la partie')).toBeVisible();
+  await hasScreenEntry(false);
+});
+
+test('shows a question with its answers on a phone held sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto('./');
+  await importSeries(page);
+  await page.getByRole('button', { name: 'Jouer Révisions générales' }).click();
+  await page.getByRole('button', { name: /^Classique/ }).click();
+  for (const name of ['Rome', 'Milan', 'Turin', 'Passer sans répondre']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(page.getByRole('heading', { name: /capitale/ })).toBeInViewport({ ratio: 1 });
 });

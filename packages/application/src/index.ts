@@ -56,7 +56,10 @@ export {
   pausePlaying,
   playSeries,
   presentSeries,
+  replayAttempt,
+  setPlayingVisible,
   submitAnswer,
+  toggleExamAnswer,
   type AttemptDependencies,
   type SeriesPresentation,
 } from './play-series.ts';

@@ -107,6 +107,8 @@ export function LibraryPanel({ services, onPlay, onEditingChange }: LibraryPanel
       >
         <AiGuide
           message={message}
+          form={library.aiForm}
+          onChangeForm={library.setAiForm}
           buildRequest={library.buildRequest}
           isBusy={isBusy}
           onSelectFile={selectFile}

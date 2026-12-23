@@ -1,4 +1,5 @@
 import {
+  changeQuestionType,
   createDraftQuestion,
   type DraftQuestion,
   type SeriesDraft,
@@ -6,7 +7,7 @@ import {
 } from '@fastqcm/application';
 import type { Difficulty } from '@fastqcm/domain';
 import { SERIES_LIMITS } from '@fastqcm/json-contract';
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
@@ -41,6 +42,10 @@ export function SeriesEditor({
   const [draft, setDraft] = useState(initialDraft);
   const [openQuestionId, setOpenQuestionId] = useState<string>();
   const [isLeaving, setIsLeaving] = useState(false);
+  /** Réponses remplacées par « Vrai » et « Faux », rendues si l'on revient à un autre type. */
+  const [replacedAnswers, setReplacedAnswers] = useState<
+    Readonly<Record<string, DraftQuestion['answers']>>
+  >({});
   const isChanged = draft !== initialDraft;
   const { content } = draft;
   const { title, description, difficulty, settings, questions } = content;
@@ -75,9 +80,17 @@ export function SeriesEditor({
       ),
     });
   };
-  const handleSubmit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    onSave(draft);
+  const changeType = (question: DraftQuestion, type: DraftQuestion['type']) => {
+    if (type === 'true_false') {
+      setReplacedAnswers({ ...replacedAnswers, [question.id]: question.answers });
+    }
+    const answers =
+      question.type === 'true_false'
+        ? (replacedAnswers[question.id] ?? question.answers)
+        : question.answers;
+    updateQuestion(question.id, () => [
+      changeQuestionType({ ...question, answers }, type, generateId),
+    ]);
   };
 
   return (
@@ -93,8 +106,8 @@ export function SeriesEditor({
       }}
     >
       <LibraryMessageView message={message} isFromAi={false} />
-      {/* noValidate : les erreurs sont toutes listées ensemble, avec leur question. */}
-      <form noValidate onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5">
+      {/* Pas de formulaire : Entrée dans un champ enregistrerait la série et fermerait l'éditeur. */}
+      <div className="flex flex-1 flex-col gap-5">
         <section className="flex flex-col gap-4 rounded-3xl border-2 border-line bg-surface p-4">
           <Field label="Titre">
             <input
@@ -190,6 +203,9 @@ export function SeriesEditor({
                       onChange={(changed) => {
                         updateQuestion(question.id, () => [changed]);
                       }}
+                      onChangeType={(type) => {
+                        changeType(question, type);
+                      }}
                       onRemove={() => {
                         updateQuestion(question.id, () => []);
                       }}
@@ -233,12 +249,19 @@ export function SeriesEditor({
               </Button>
             </div>
           ) : (
-            <Button type="submit" tone="cobalt" isWide disabled={isBusy || !isChanged}>
+            <Button
+              tone="cobalt"
+              isWide
+              disabled={isBusy || !isChanged}
+              onClick={() => {
+                onSave(draft);
+              }}
+            >
               Enregistrer
             </Button>
           )}
         </ActionBar>
-      </form>
+      </div>
     </LibraryPage>
   );
 }

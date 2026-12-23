@@ -9,7 +9,7 @@ import {
 import { LocalDatabase, LocalLibraryStore } from '@fastqcm/data/local';
 import { AppError, err } from '@fastqcm/domain';
 import sampleSeries from '@fastqcm/json-contract/fixtures/v1/valid/complete.json' with { type: 'json' };
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -288,6 +288,68 @@ describe('classic mode', () => {
   });
 });
 
+describe('back button and visibility', () => {
+  const goBack = () => {
+    act(() => {
+      history.back();
+    });
+  };
+
+  it('goes back one screen at a time instead of leaving the site', async () => {
+    renderApp();
+    await userEvent.click(await screen.findByRole('button', { name: `Jouer ${title}` }));
+    await screen.findByRole('button', { name: /^Classique/ });
+    await waitFor(() => {
+      expect(history.state).not.toBeNull();
+    });
+    goBack();
+    expect(await screen.findByRole('button', { name: `Jouer ${title}` })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: `Jouer ${title}` }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Examen/ }));
+    await screen.findByText('Question 1 sur 3');
+    await click('Ma copie : 0/3');
+    await waitFor(() => {
+      expect(history.state).not.toBeNull();
+    });
+    goBack();
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Ma copie' })).toBeNull();
+    });
+    await waitFor(() => {
+      expect(history.state).not.toBeNull();
+    });
+    goBack();
+    expect(await screen.findByRole('button', { name: 'Continuer la partie' })).toBeVisible();
+    await click('Quitter et reprendre plus tard');
+    expect(await screen.findByRole('button', { name: 'Reprendre la partie' })).toBeVisible();
+  });
+
+  it('stops the clock while the application is hidden', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get');
+    const show = async (isVisible: boolean) => {
+      hidden.mockReturnValue(!isVisible);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await waitFor(async () => {
+        const [attempt] = await database.attempts.toArray();
+        expect(attempt?.clockStartedAt !== undefined).toBe(isVisible);
+      });
+    };
+    await openAttempt();
+    await show(false);
+    await show(true);
+    expect(await database.attempts.toArray()).toMatchObject([{ status: 'in_progress' }]);
+
+    const failure = new AppError('library_store/failed');
+    vi.spyOn(services.attempts.store, 'write').mockResolvedValue(err(failure));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => {
+      expect(services.onError).toHaveBeenCalledWith(failure);
+    });
+    hidden.mockRestore();
+  });
+});
+
 describe('training mode', () => {
   it('corrects each answer at once', async () => {
     await openAttempt('Entraînement');
@@ -370,6 +432,32 @@ describe('exam mode', () => {
     expect(screen.getByText('2 correctes, 1 partielle')).toBeVisible();
     await click('Lire la correction');
     expect(screen.getByRole('heading', { name: 'Correction' })).toHaveFocus();
+  });
+
+  it('loses no answer when the player is quick', async () => {
+    await openAttempt('Examen');
+    await click('Question suivante');
+    await screen.findByText('Question 2 sur 3');
+    const quickly = ['Oxygène', 'Azote', 'Fer', 'Fer', 'Question suivante', 'Question suivante'];
+    // Dans le même instant : aucun de ces clics n'attend l'enregistrement du précédent.
+    for (const element of quickly.map((name) => screen.getByRole('button', { name }))) {
+      fireEvent.click(element);
+    }
+
+    await screen.findByText('Question 3 sur 3');
+    expect(screen.getByRole('button', { name: 'Ma copie : 1/3' })).toBeVisible();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+    const [attempt] = await database.attempts.toArray();
+    expect(attempt?.questions[1]?.selectedAnswerIds).toHaveLength(2);
+
+    await click('Ma copie : 1/3');
+    await click('Rendre ma copie');
+    await click('Confirmer et rendre ma copie');
+    await screen.findByRole('heading', { name: 'Seuil non atteint' });
+    await click('Rejouer');
+    expect(await screen.findByText('Question 1 sur 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ma copie : 0/3' })).toBeVisible();
+    expect(await database.attempts.count()).toBe(2);
   });
 
   it('resumes the copy after a pause', async () => {

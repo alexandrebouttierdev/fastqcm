@@ -15,7 +15,10 @@ import {
   playSeries,
   presentSeries,
   previewImport,
+  replayAttempt,
+  setPlayingVisible,
   submitAnswer,
+  toggleExamAnswer,
   type AttemptDependencies,
   type AttemptInProgress,
   type AttemptView,
@@ -250,11 +253,52 @@ describe('exam', () => {
     expect(await answer(view, 'Faux')).toMatchObject(failsWith('attempt/not_in_progress'));
   });
 
+  it('adds each ticked answer to the saved ones', async () => {
+    const { attemptId, question } = await open(await exam(), 1);
+    for (const { id: answerId } of question.answers) {
+      const input = { questionId: question.id, answerId };
+      await expectOk(toggleExamAnswer(dependencies, attemptId, input));
+    }
+
+    expect((await play()).question.selectedAnswerIds).toHaveLength(4);
+  });
+
   it('resumes the copy whatever the mode asked for', async () => {
     const view = await open(await exam(), 1);
     await expectOk(pausePlaying(dependencies, view.attemptId));
 
     expect(await play('training')).toEqual(view);
+  });
+});
+
+describe('replaying', () => {
+  it('starts an independent attempt on the same version and mode', async () => {
+    const { attemptId, question } = await play('exam');
+    await expectOk(handInCopy(dependencies, attemptId, question.id));
+    const series = { ...sampleSeries.series, title: 'Nouvelle version' };
+    await importSeries({ ...sampleSeries, series }, 'replace');
+
+    const again = inProgress(await expectOk(replayAttempt(dependencies, attemptId)));
+
+    expect(again).toMatchObject({ mode: 'exam', title: 'Révisions générales', questionNumber: 1 });
+    expect(again.attemptId).not.toBe(attemptId);
+    expect(await expectOk(replayAttempt(dependencies, attemptId))).toEqual(again);
+  });
+
+  it('refuses an unknown attempt', async () => {
+    expect(await replayAttempt(dependencies, 'unknown')).toMatchObject(
+      failsWith('attempt/not_found'),
+    );
+  });
+});
+
+describe('hiding the application', () => {
+  it('keeps the attempt in progress', async () => {
+    const view = await play();
+    await expectOk(setPlayingVisible(dependencies, view.attemptId, false));
+    await expectOk(setPlayingVisible(dependencies, view.attemptId, true));
+
+    expect(await expectOk(answer(view, 'Rome'))).toMatchObject({ status: 'in_progress' });
   });
 });
 
@@ -276,7 +320,8 @@ describe('resuming', () => {
     }
     expect(await getUnfinished()).toMatchObject({
       mode: 'classic',
-      doneCount: 1,
+      // La première est quittée, la deuxième validée.
+      doneCount: 2,
       questionCount: 3,
     });
 

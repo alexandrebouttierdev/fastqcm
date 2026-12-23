@@ -56,7 +56,7 @@ Supporter toute la série ou N questions, ordre fixe/aléatoire, catégories, op
 
 ## 9. Pause, reprise et abandon
 
-Pause : suspendre chrono, persister réponses/progression/temps, autoriser sortie. Reprise : restaurer état exact. Abandon : confirmation, passer la tentative à `abandoned` et la conserver, aucun score final.
+Pause : suspendre chrono, persister réponses/progression/temps, autoriser sortie. La durée ne compte pas non plus le temps où l'application est masquée ([ADR-0025](DECISIONS/ADR-0025-navigation-clics-et-temps-affiche.md)). Reprise : restaurer état exact. Abandon : confirmation, passer la tentative à `abandoned` et la conserver, aucun score final.
 
 ## 10. XP et progression
 
@@ -64,7 +64,7 @@ XP par bonne réponse, bonus seuil, bonus record. Historiser avec clé d'idempot
 
 ## 11. Rejouer
 
-Rejouer réutilise la même version de série et crée une tentative indépendante.
+Rejouer réutilise la même version de série et crée une tentative indépendante, dans le même mode ([ADR-0025](DECISIONS/ADR-0025-navigation-clics-et-temps-affiche.md)).
 
 ## 12. Invariants et tests
 
