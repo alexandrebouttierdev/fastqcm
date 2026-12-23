@@ -10,7 +10,7 @@ export interface Environment {
   readonly name: EnvironmentName;
   readonly logLevel: (typeof logLevels)[number];
   readonly bugsnagApiKey: string | undefined;
-  /** Vrai seulement sur le site publié par Vercel, seul à fournir le script (ADR-0023). */
+  /** Vrai seulement sur le site publié par Vercel, seul à fournir le script (ADR-0024). */
   readonly hasVisitStatistics: boolean;
   readonly cloud: { readonly url: string; readonly publishableKey: string } | undefined;
 }

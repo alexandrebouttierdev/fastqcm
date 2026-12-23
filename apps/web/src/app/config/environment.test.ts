@@ -36,7 +36,7 @@ describe('parseEnvironment', () => {
     });
   });
 
-  it('offers visit statistics only where they are turned on', () => {
+  it('counts visits only where it is turned on', () => {
     expect(parseEnvironment({ MODE: 'production', VITE_VERCEL_ANALYTICS: 'on' })).toMatchObject({
       value: { hasVisitStatistics: true },
     });

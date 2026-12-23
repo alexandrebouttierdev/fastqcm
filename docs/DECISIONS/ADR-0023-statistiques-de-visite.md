@@ -1,6 +1,6 @@
 # ADR-0023 — Statistiques de visite
 
-- Statut : accepté
+- Statut : remplacé par l'[ADR-0024](ADR-0024-mesure-de-toutes-les-visites.md)
 - Date : 2026-12-23
 
 ## Contexte

@@ -21,7 +21,7 @@ Séparer présentation, logique applicative, domaine et accès aux données. Le 
 | Auth | Supabase Auth |
 | E2E | Playwright |
 | Erreurs | Bugsnag |
-| Statistiques de visite | Vercel Web Analytics, avec accord |
+| Statistiques de visite | Vercel Web Analytics |
 | Qualité | ESLint, Prettier, SonarQube |
 | Packages | pnpm |
 

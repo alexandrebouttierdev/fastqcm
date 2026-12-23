@@ -13,9 +13,6 @@ const serviceWorker = vi.hoisted(() => ({
   options: undefined as { onRegisterError?: (error: unknown) => void } | undefined,
 }));
 
-const inject = vi.hoisted(() => vi.fn());
-vi.mock('@vercel/analytics', () => ({ inject }));
-
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: (options: typeof serviceWorker.options) => {
     serviceWorker.options = options;
@@ -41,17 +38,13 @@ const attemptServices = {
   onError: vi.fn(),
 };
 
-function renderApp(
-  openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(ok(undefined)),
-  hasVisitStatistics = false,
-) {
+function renderApp(openLocalDatabase: OpenLocalDatabase = () => Promise.resolve(ok(undefined))) {
   const onError = vi.fn();
   const onCaughtError = vi.fn();
   render(
     <App
       version="0.1.0"
       environmentName="test"
-      hasVisitStatistics={hasVisitStatistics}
       openLocalDatabase={openLocalDatabase}
       libraryServices={libraryServices}
       attemptServices={attemptServices}
@@ -68,29 +61,10 @@ describe('App', () => {
     serviceWorker.update.mockReset().mockResolvedValue();
   });
 
-  it('asks before measuring visits, and lets the user withdraw', async () => {
-    localStorage.clear();
-    renderApp(undefined, true);
-    const consent = screen.getByRole('checkbox', { name: 'Autoriser les statistiques de visite' });
-    expect(consent).not.toBeChecked();
-    expect(inject).not.toHaveBeenCalled();
-
-    await userEvent.click(consent);
-    expect(consent).toBeChecked();
-    await waitFor(() => {
-      expect(inject).toHaveBeenCalledOnce();
-    });
-
-    await userEvent.click(consent);
-    expect(consent).not.toBeChecked();
-    expect(localStorage.getItem('fastqcm-analytics')).toBe('off');
-  });
-
   it('renders the home screen without update prompt', async () => {
     renderApp();
 
     expect(await screen.findByText('Version 0.1.0 (test)')).toBeVisible();
-    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'FastQcm' })).toBeVisible();
     expect(screen.getByRole('link', { name: /^Alexandre Bouttier/ })).toHaveAttribute(

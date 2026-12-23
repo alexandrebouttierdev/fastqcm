@@ -92,7 +92,6 @@ createRoot(container, {
     <App
       version={__APP_VERSION__}
       environmentName={environment.name}
-      hasVisitStatistics={environment.hasVisitStatistics}
       openLocalDatabase={openDatabase}
       libraryServices={libraryServices}
       attemptServices={attemptServices}

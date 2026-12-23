@@ -32,7 +32,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Modification d'une série dans une nouvelle version, corbeille avec restauration.
 - Suppression définitive d'une série depuis la corbeille, avec ses parties, après confirmation.
 - Référencement : titre et description, adresse canonique, données structurées et image affichée quand on partage le lien.
-- Statistiques de visite Vercel, facultatives et désactivées par défaut.
+- Mesure des visites avec Vercel Web Analytics, sur le site Vercel seulement.
 - Sons de réponse, de réussite et d'échec, avec un bouton pour les couper.
 - Jeu animé : arrivée des questions et des réponses, mascotte, éclats et confettis avec Phaser.
 

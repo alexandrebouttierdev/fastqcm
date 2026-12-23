@@ -40,7 +40,7 @@ Logs debug/info/warn/error avec identifiants de corrélation non sensibles. Pas 
 
 ## 9. Confidentialité
 
-Collecte minimale. Pas de tracking publicitaire/comportemental externe. Statistiques anonymisées facultatives avec consentement explicite désactivé par défaut et retrait possible : Vercel Web Analytics, sur le site Vercel seulement ([ADR-0023](DECISIONS/ADR-0023-statistiques-de-visite.md)). Export et suppression accessibles.
+Collecte minimale. Pas de tracking publicitaire/comportemental externe. Fréquentation mesurée par Vercel Web Analytics, sans cookie ni accord préalable, sur le site Vercel seulement ([ADR-0024](DECISIONS/ADR-0024-mesure-de-toutes-les-visites.md)). Toute autre statistique reste facultative, avec consentement explicite désactivé par défaut et retrait possible. Export et suppression accessibles.
 
 ## 10. Sauvegardes
 
