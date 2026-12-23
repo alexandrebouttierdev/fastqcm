@@ -106,7 +106,7 @@ export function describeCorrection(issues: readonly ContractIssue[]): string {
     .map(({ code, path }) => `- ${path.join('.') || 'document'} : ${issueLabels[code]}`);
   const hidden = issues.length - lines.length;
   return [
-    'FastQcm refuse ce QCM. Corrige les erreurs ci-dessous sans changer le reste, puis renvoie le JSON complet dans un seul bloc de code. Dans les chemins, les listes commencent à 0.',
+    'FastQcm refuse ce QCM. Corrige les erreurs ci-dessous sans changer le reste, puis redonne le JSON complet dans un fichier `qcm.json` à télécharger, ou dans un seul bloc de code si tu ne peux pas créer de fichier. Dans les chemins, les listes commencent à 0.',
     '',
     ...lines,
     ...(hidden > 0 ? [`- et ${String(hidden)} autres erreurs du même genre`] : []),

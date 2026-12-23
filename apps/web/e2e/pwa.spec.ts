@@ -5,7 +5,7 @@ const seriesFile = `${import.meta.dirname}/../../../packages/json-contract/fixtu
 const rulesFile = `${import.meta.dirname}/../../../docs/regles_prompt.md`;
 
 async function importSeries(page: Page, content = readFileSync(seriesFile, 'utf8')) {
-  await page.getByRole('button', { name: 'Importer' }).click();
+  await page.getByRole('button', { name: 'Importer / Créer' }).click();
   await page.getByLabel('Importer une série (fichier .json)').setInputFiles({
     name: 'serie.json',
     mimeType: 'application/json',
@@ -344,7 +344,7 @@ test('creates a series with an external AI, offline except for the AI', async ({
   await page.goto('./');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Importer' }).click();
+  await page.getByRole('button', { name: 'Importer / Créer' }).click();
   await page.getByRole('button', { name: /^Créer avec une IA/ }).click();
   await page.getByLabel('Sujet et niveau').fill('Le système solaire');
   await page.getByRole('button', { name: 'Copier la demande' }).click();
@@ -359,8 +359,8 @@ test('creates a series with an external AI, offline except for the AI', async ({
   const reply = model
     .replaceAll(modelId, seriesId)
     .replaceAll(modelId.slice(0, 8), seriesId.slice(0, 8));
-  await page.getByLabel('Réponse de l’IA').fill(`Voici :\n\`\`\`json\n${reply}\n\`\`\``);
-  await page.getByRole('button', { name: 'Vérifier le QCM' }).click();
+  await page.getByLabel('Pas de fichier ?').fill(`Voici :\n\`\`\`json\n${reply}\n\`\`\``);
+  await page.getByRole('button', { name: 'Vérifier la réponse' }).click();
   await page.getByLabel('Thème', { exact: true }).fill('Sciences');
   await page.getByLabel('Sous-thème').fill('Astronomie');
   await page.getByRole('button', { name: 'Ajouter' }).click();

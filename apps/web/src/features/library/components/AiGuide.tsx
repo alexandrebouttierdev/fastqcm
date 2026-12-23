@@ -87,15 +87,26 @@ export function AiGuide({ message, buildRequest, onSubmitReply, ...fileInput }: 
         </Step>
       </form>
 
-      <Step number={3} title="Rapportez sa réponse">
-        <form onSubmit={handleReply} className="flex flex-col gap-4">
+      <Step number={3} title="Rapportez votre QCM">
+        <p>L’IA vous donne normalement un fichier .json. Téléchargez-le, puis choisissez-le ici.</p>
+        <label className="relief relative flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-cobalt px-5 py-2 text-center font-display text-lg/tight font-extrabold text-white [--edge:var(--color-cobalt-edge)] has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+          <Icon name="import" />
+          Choisir le fichier .json
+          <JsonFileInput {...fileInput} />
+        </label>
+        {/* Entre les deux chemins : le haut de la page n'est plus visible à cette étape. */}
+        <LibraryMessageView message={message} />
+        <form
+          onSubmit={handleReply}
+          className="mt-2 flex flex-col gap-4 border-t-2 border-line pt-4"
+        >
           <Field
-            label="Réponse de l’IA"
-            hint="Attendez qu’elle ait terminé, puis copiez tout le bloc de code et collez-le ici."
+            label="Pas de fichier ? Collez sa réponse"
+            hint="Attendez qu’elle ait terminé, puis copiez tout le bloc de code."
           >
             <textarea
               required
-              rows={6}
+              rows={4}
               value={reply}
               spellCheck={false}
               autoComplete="off"
@@ -105,16 +116,10 @@ export function AiGuide({ message, buildRequest, onSubmitReply, ...fileInput }: 
               className="field font-mono text-[15px]"
             />
           </Field>
-          <Button type="submit" tone="cobalt" isWide disabled={fileInput.isBusy}>
-            Vérifier le QCM
+          <Button type="submit" isWide disabled={fileInput.isBusy}>
+            Vérifier la réponse
           </Button>
         </form>
-        {/* À côté du champ : le haut de la page n'est plus visible à cette étape. */}
-        <LibraryMessageView message={message} />
-        <label className="relative mx-auto flex min-h-11 w-fit cursor-pointer items-center rounded-xl text-center font-bold underline underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
-          L’IA m’a donné un fichier .json
-          <JsonFileInput {...fileInput} />
-        </label>
       </Step>
     </>
   );

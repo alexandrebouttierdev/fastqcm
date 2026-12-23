@@ -1,12 +1,13 @@
 # Règles de génération de QCM pour FastQcm
 
-Ces règles sont à transmettre en entier à une IA, après une demande qui précise au moins le sujet, la difficulté et le nombre de questions. FastQcm prépare ce message complet depuis « Importer ». Format décrit : version 1.
+Ces règles sont à transmettre en entier à une IA, après une demande qui précise au moins le sujet, la difficulté et le nombre de questions. FastQcm prépare ce message complet depuis « Importer / Créer ». Format décrit : version 1.
 
 Tu rédiges un QCM que l'application FastQcm importera sans correction. Une seule erreur de format bloque l'import : suis exactement le modèle et les règles ci-dessous.
 
 ## 1. Réponse attendue
 
-- Réponds par **un seul bloc de code JSON**, sans aucun texte avant ni après.
+- Si tu peux créer des fichiers, donne le JSON dans **un fichier à télécharger nommé `qcm.json`**, encodé en UTF-8.
+- Sinon, réponds par **un seul bloc de code JSON**, sans aucun texte avant ni après.
 - Le JSON est strict et complet : guillemets droits `"`, aucun commentaire, aucune virgule finale, aucun `...`.
 - N'ajoute, ne renomme et ne traduis aucune propriété.
 - Si le QCM demandé ne tient pas dans une seule réponse, réduis le nombre de questions et termine le JSON. Un JSON coupé est inutilisable.

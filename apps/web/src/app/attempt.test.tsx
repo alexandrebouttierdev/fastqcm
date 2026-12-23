@@ -80,6 +80,12 @@ function renderApp() {
   );
 }
 
+/** Le son part juste après l'affichage de l'écran : il faut l'attendre. */
+const expectSound = (name: string) =>
+  waitFor(() => {
+    expect(playSound).toHaveBeenLastCalledWith(name);
+  });
+
 type ModeName = 'Classique' | 'Examen' | 'Entraînement';
 
 async function openAttempt(mode: ModeName = 'Classique') {
@@ -166,6 +172,7 @@ describe('classic mode', () => {
     expect(await screen.findByRole('heading', { name: 'Seuil non atteint' })).toHaveFocus();
     // Aucun son pendant la partie : il révélerait la correction.
     // StrictMode, en développement, exécute deux fois chaque effet.
+    await expectSound('lose');
     expect(new Set(playSound.mock.calls.flat())).toEqual(new Set(['lose']));
     expect(screen.getByText('Points').parentElement).toHaveTextContent('2,5/4,5');
     expect(screen.getByText('Réussite').parentElement).toHaveTextContent('55,56');
@@ -288,7 +295,7 @@ describe('training mode', () => {
 
     await click('Milan');
     expect(await screen.findByRole('heading', { name: 'Pas cette fois' })).toHaveFocus();
-    expect(playSound).toHaveBeenLastCalledWith('wrong');
+    await expectSound('wrong');
     expect(screen.getByText('Rome est la capitale depuis 1871.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Rome Bonne réponse' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Milan Votre réponse' })).toBeDisabled();
@@ -298,14 +305,14 @@ describe('training mode', () => {
     await click('Azote');
     await click('Valider');
     expect(await screen.findByRole('heading', { name: 'Presque !' })).toBeVisible();
-    expect(playSound).toHaveBeenLastCalledWith('partial');
+    await expectSound('partial');
     expect(screen.getByText('1,25 / 2,5 points')).toBeVisible();
     await click('Suivante');
 
     await screen.findByText('Question 3 sur 3');
     await click('Vrai');
     expect(await screen.findByRole('heading', { name: 'Bien joué !' })).toBeVisible();
-    expect(playSound).toHaveBeenLastCalledWith('right');
+    await expectSound('right');
     await click('Voir le résultat');
     expect(await screen.findByRole('heading', { name: 'Correction' })).toBeVisible();
   });
@@ -359,7 +366,7 @@ describe('exam mode', () => {
     await click('Confirmer et rendre ma copie');
 
     expect(await screen.findByRole('heading', { name: 'Seuil atteint !' })).toBeVisible();
-    expect(playSound).toHaveBeenLastCalledWith('win');
+    await expectSound('win');
     expect(screen.getByText('2 correctes, 1 partielle')).toBeVisible();
     await click('Lire la correction');
     expect(screen.getByRole('heading', { name: 'Correction' })).toHaveFocus();

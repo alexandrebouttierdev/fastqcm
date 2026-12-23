@@ -157,8 +157,10 @@ export function LibraryPanel({ services, onPlay, onEditingChange }: LibraryPanel
               Mes séries
             </h2>
             <Button tone="cobalt" isCompact disabled={isBusy} onClick={showChoice}>
-              <Icon name="import" size={20} />
-              Importer
+              <span className="max-[359px]:hidden">
+                <Icon name="import" size={20} />
+              </span>
+              <span className="whitespace-nowrap">Importer / Créer</span>
             </Button>
           </div>
           {visibleSeries.length === 0 && <p>Aucune série pour le moment.</p>}

@@ -9,10 +9,10 @@ Le cahier des charges prévoit un générateur de demandes pour une IA externe, 
 
 ## Décision
 
-1. **Deux chemins.** « Importer » propose de choisir un fichier `.json` ou de créer un QCM avec une IA.
+1. **Deux chemins.** « Importer / Créer » propose de choisir un fichier `.json` ou de créer un QCM avec une IA.
 2. **Une seule source.** La demande copiée contient le sujet, les réglages, puis `docs/regles_prompt.md` en entier. Ce fichier est inclus dans l'application, donc disponible hors ligne, et publié à `/fastqcm/regles_prompt.md`.
 3. **Identité fournie.** L'application écrit le `series_id` et la date dans la demande. Les autres identifiants en dérivent selon une règle simple. Sans cela, une IA recopierait ceux du modèle et deux QCM seraient confondus.
-4. **Réponse collée.** L'utilisateur colle la réponse ou choisit le fichier donné par l'IA. Pour une réponse collée, le texte autour du JSON est ignoré. Le JSON n'est jamais corrigé.
+4. **Retour.** La demande réclame un fichier `qcm.json`, ou un bloc de code si l'IA ne crée pas de fichiers. L'écran propose d'abord de choisir ce fichier, puis de coller la réponse. Pour une réponse collée, le texte autour du JSON est ignoré. Le JSON n'est jamais corrigé.
 5. **Erreurs.** Une série refusée propose un message à renvoyer à l'IA, avec l'emplacement de chaque erreur.
 6. **Relecture.** L'aperçu montre les questions et leurs bonnes réponses, puisque la confirmation vaut validation pédagogique (ADR-0014).
 

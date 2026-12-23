@@ -50,7 +50,7 @@ function toFile(content: unknown, name = 'serie.json') {
 async function openImport() {
   // Après une erreur, l'écran de choix reste affiché.
   if (screen.queryByRole('heading', { name: 'Ajouter une série' }) === null) {
-    await userEvent.click(await screen.findByRole('button', { name: 'Importer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Importer / Créer' }));
   }
 }
 
@@ -345,11 +345,11 @@ describe('creating a series with an AI', () => {
     expect(screen.getByRole('heading', { name: 'Créer un QCM avec une IA' })).toHaveFocus();
   }
   const paste = async (reply: string) => {
-    const field = screen.getByRole('textbox', { name: /^Réponse de l’IA/ });
+    const field = screen.getByRole('textbox', { name: /^Pas de fichier/ });
     await userEvent.clear(field);
     await userEvent.click(field);
     await userEvent.paste(reply);
-    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le QCM' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier la réponse' }));
   };
 
   it('copies the request, then imports the reply', async () => {
@@ -390,6 +390,16 @@ describe('creating a series with an AI', () => {
     expect(await screen.findByRole('form', { name: title })).toBeVisible();
     await save('Ajouter');
     expect(screen.getByRole('button', { name: `Jouer ${title}` })).toBeVisible();
+  });
+
+  it('imports first the file given by the AI', async () => {
+    await openGuide();
+    const file = screen.getByLabelText('Importer une série (fichier .json)');
+    const reply = screen.getByRole('textbox', { name: /^Pas de fichier/ });
+    expect(file.compareDocumentPosition(reply)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await userEvent.upload(file, toFile(sampleSeries, 'qcm.json'));
+    expect(await screen.findByRole('form', { name: title })).toBeVisible();
   });
 
   it('shows the request when the browser refuses to copy', async () => {
