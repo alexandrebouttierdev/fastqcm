@@ -174,6 +174,8 @@ Sons discrets désactivables, sans musique. Respect prefers-reduced-motion et op
 
 PWA installable. Chrome/Safari prioritaires ; Firefox/Edge secondaires. Cible deux dernières versions majeures, détection des fonctions non supportées et fallback si possible. Mise à jour téléchargée automatiquement, appliquée hors partie/édition, report possible ; protéger queue offline.
 
+La page publique porte un titre, une description, une adresse canonique, des données structurées et une image de partage. Rien de ce que l'utilisateur crée n'y figure.
+
 ## 15. Sécurité et confidentialité
 
 RLS isole les comptes. Validation stricte, limite import, anti-abus, limitation tentatives login, CAPTCHA après échecs, audits dépendances, détection secrets, tests OWASP/RLS/auth, fuzzing et tests d'intrusion automatisés.

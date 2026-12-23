@@ -382,6 +382,30 @@ test('creates a series with an external AI, offline except for the AI', async ({
   await expect(page.getByRole('heading', { name: 'Bien joué !' })).toBeVisible();
 });
 
+test('describes itself to search engines and shared links', async ({ page }) => {
+  await page.goto('./');
+  const content = (selector: string) => page.locator(selector).getAttribute('content');
+  const site = 'https://alexandrebouttierdev.github.io/fastqcm/';
+
+  await expect(page).toHaveTitle(/^FastQcm : /);
+  expect((await content('meta[name="description"]'))?.length).toBeLessThanOrEqual(160);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site);
+  expect(await content('meta[property="og:url"]')).toBe(site);
+  const structured = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(structured ?? '')).toMatchObject({ '@type': 'WebApplication', url: site });
+
+  const image = await content('meta[property="og:image"]');
+  expect(image).toBe(`${site}og-image.png`);
+  const response = await page.request.get('./og-image.png');
+  expect(response.headers()['content-type']).toBe('image/png');
+  const bytes = await response.body();
+  // Largeur et hauteur d'un PNG : deux entiers après la signature et l'en-tête.
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  // Au-delà, certaines messageries n'affichent pas l'aperçu.
+  expect(bytes.length).toBeLessThan(300_000);
+  expect(await (await page.request.get('./sw.js')).text()).not.toContain('og-image');
+});
+
 test('publishes the official rules for external AIs', async ({ page }) => {
   const response = await page.request.get('./regles_prompt.md');
 

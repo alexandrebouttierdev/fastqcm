@@ -4,7 +4,55 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1a1b3a" />
-    <meta name="description" content="Créer, organiser et réaliser des QCM." />
+    <title>FastQcm : créer et jouer des QCM, gratuit et sans compte</title>
+    <meta
+      name="description"
+      content="Créez vos QCM avec l’IA de votre choix, puis révisez en jouant : modes classique, examen et entraînement. Gratuit, sans compte, même hors ligne."
+    />
+    <link rel="canonical" href="https://alexandrebouttierdev.github.io/fastqcm/" />
+    <!-- Aperçu d'un lien partagé. Les réseaux exigent des adresses complètes (docs/DEPLOYMENT.md). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FastQcm" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://alexandrebouttierdev.github.io/fastqcm/" />
+    <meta property="og:title" content="FastQcm : des QCM qui donnent envie de jouer" />
+    <meta
+      property="og:description"
+      content="Créez vos QCM avec l’IA de votre choix, puis révisez en jouant. Gratuit, sans compte, même hors ligne."
+    />
+    <meta
+      property="og:image"
+      content="https://alexandrebouttierdev.github.io/fastqcm/og-image.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="FastQcm : des QCM qui donnent envie de jouer. Avec votre IA, gratuit, sans compte, hors ligne."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "FastQcm",
+        "url": "https://alexandrebouttierdev.github.io/fastqcm/",
+        "image": "https://alexandrebouttierdev.github.io/fastqcm/og-image.png",
+        "description": "Application gratuite pour créer des QCM avec l’IA de son choix et réviser en jouant, sans compte et hors ligne.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "fr",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Bouttier",
+          "url": "https://www.alexandrebouttier.fr"
+        }
+      }
+    </script>
     <link rel="icon" href="/icons/fastqcm.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
     <script>
@@ -14,11 +62,17 @@
         if (theme) document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
-    <title>FastQcm</title>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>FastQcm nécessite JavaScript pour fonctionner.</noscript>
+    <noscript>
+      <h1>FastQcm</h1>
+      <p>
+        Créez vos QCM avec l’IA de votre choix, puis révisez en jouant : modes classique, examen et
+        entraînement. Gratuit, sans compte, même hors ligne.
+      </p>
+      <p>FastQcm nécessite JavaScript pour fonctionner.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

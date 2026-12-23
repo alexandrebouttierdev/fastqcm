@@ -8,6 +8,7 @@
 - CI/CD : GitHub Actions.
 - URL initiale : https://alexandrebouttierdev.github.io/fastqcm/.
 - Domaine personnalisé possible, de préférence avant les premiers utilisateurs : leurs données locales sont liées à l'adresse.
+- Changer d'adresse impose de mettre à jour les adresses complètes de `apps/web/index.html` (adresse canonique, partage, données structurées) et le test qui les vérifie.
 
 ## 2. Environnements
 

@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'FastQcm',
           short_name: 'FastQcm',
-          description: 'Créer, organiser et réaliser des QCM.',
+          description: 'Créez vos QCM avec l’IA de votre choix, puis révisez en jouant.',
           lang: 'fr',
           display: 'standalone',
           theme_color: '#1a1b3a',
@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,md}'],
+          // Lue par les réseaux sociaux, jamais par l'application.
+          globIgnores: ['og-image.png'],
           cleanupOutdatedCaches: true,
         },
       }),
