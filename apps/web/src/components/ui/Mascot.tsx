@@ -15,6 +15,14 @@ const poses: Readonly<Record<MascotMood, Pose>> = {
 
 const legs = 'M46 104v14M74 104v14';
 
+/** Un court mouvement à l'apparition de chaque humeur, puis la mascotte se tient tranquille. */
+const motions: Readonly<Record<MascotMood, string>> = {
+  happy: 'motion-safe:animate-greet',
+  thinking: 'motion-safe:animate-ponder',
+  sorry: 'motion-safe:animate-shake',
+  cheering: 'motion-safe:animate-hop',
+};
+
 export interface MascotProps {
   readonly mood: MascotMood;
   readonly size?: number;
@@ -34,7 +42,7 @@ export function Mascot({ mood, size = 104 }: MascotProps) {
       width={size}
       viewBox="-6 -22 132 150"
       strokeLinecap="round"
-      className="h-auto max-w-full shrink-0 overflow-visible"
+      className={`h-auto max-w-full shrink-0 origin-bottom overflow-visible ${motions[mood]}`}
     >
       {/* Liseré blanc : la mascotte reste lisible sur tous les fonds. */}
       <path d={limbs} fill="none" stroke="#fff" strokeWidth="17" />
@@ -66,10 +74,12 @@ export function Mascot({ mood, size = 104 }: MascotProps) {
       />
       <circle cx="60" cy="62" r="45" fill="#2c2e66" />
       <path d="M28 48Q34 30 50 25" fill="none" stroke="#6e74c9" strokeWidth="6" />
-      <circle cx="44" cy="53" r="12" fill="#fff" />
-      <circle cx="76" cy="53" r="12" fill="#fff" />
-      <circle cx={45 + pupils.x} cy={54 + pupils.y} r="6" fill="#1a1b3a" />
-      <circle cx={75 + pupils.x} cy={54 + pupils.y} r="6" fill="#1a1b3a" />
+      <g className="origin-[60px_53px] motion-safe:animate-blink">
+        <circle cx="44" cy="53" r="12" fill="#fff" />
+        <circle cx="76" cy="53" r="12" fill="#fff" />
+        <circle cx={45 + pupils.x} cy={54 + pupils.y} r="6" fill="#1a1b3a" />
+        <circle cx={75 + pupils.x} cy={54 + pupils.y} r="6" fill="#1a1b3a" />
+      </g>
       <circle cx="31" cy="69" r="6" fill="#ff7391" />
       <circle cx="89" cy="69" r="6" fill="#ff7391" />
       {brows !== undefined && <path d={brows} stroke="#fff" strokeWidth="4" />}

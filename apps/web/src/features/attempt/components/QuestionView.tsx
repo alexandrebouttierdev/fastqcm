@@ -1,11 +1,13 @@
 import type { SequentialAttempt } from '@fastqcm/application';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ActionBar } from '@/components/layout/ActionBar';
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { fitsInTiles } from '../labels';
+import { AnswerItem } from './AnswerItem';
 import { AnswerRow, AnswerTile, type AnswerState } from './AnswerOption';
 import { CorrectionPanel } from './CorrectionPanel';
 
@@ -67,25 +69,27 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
 
   return (
     <>
-      <header className="-mx-2 flex items-center gap-2.5">
-        <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
-        <ProgressBar
-          value={questionNumber - 1}
-          max={questionCount}
-          tone={isClassic ? 'sun' : 'mint'}
-        />
-        <p className="mr-2 font-display text-[19px] font-extrabold">
-          <span className="sr-only">
-            Question {questionNumber} sur {questionCount}
-          </span>
-          <span aria-hidden="true">
-            {questionNumber}/{questionCount}
-          </span>
-        </p>
-      </header>
+      <ScreenHeader>
+        <div className="-mx-2 flex min-w-0 flex-1 items-center gap-2.5">
+          <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
+          <ProgressBar
+            value={questionNumber - 1}
+            max={questionCount}
+            tone={isClassic ? 'sun' : 'mint'}
+          />
+          <p className="mr-2 font-display text-[19px] font-extrabold">
+            <span className="sr-only">
+              Question {questionNumber} sur {questionCount}
+            </span>
+            <span aria-hidden="true">
+              {questionNumber}/{questionCount}
+            </span>
+          </p>
+        </div>
+      </ScreenHeader>
 
       {isClassic ? (
-        <div className="flex min-h-44 flex-1 flex-col items-center justify-center rounded-[30px] bg-white p-6 text-center text-night shadow-[0_8px_0_var(--color-cobalt-edge)]">
+        <div className="flex min-h-44 flex-1 motion-safe:animate-drop-in flex-col items-center justify-center rounded-[30px] bg-white p-6 text-center text-night shadow-[0_8px_0_var(--color-cobalt-edge)]">
           {heading}
           {hint}
         </div>
@@ -112,13 +116,13 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
           };
           const corrected = correction?.answers.find((answer) => answer.id === id);
           return (
-            <li key={id} className="flex nth-3:last:col-span-2">
+            <AnswerItem key={id} index={index}>
               {hasTiles ? (
                 <AnswerTile {...option} isLocked={isAnswered} />
               ) : (
                 <AnswerRow {...option} isMultiple={isMultiple} {...describeCorrection(corrected)} />
               )}
-            </li>
+            </AnswerItem>
           );
         })}
       </ul>

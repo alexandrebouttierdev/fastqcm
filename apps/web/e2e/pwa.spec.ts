@@ -180,7 +180,7 @@ test('fits the smallest supported screen', async ({ page }) => {
   await expectNoOverflow();
 });
 
-test('keeps the actions visible without scrolling in every mode', async ({ page }) => {
+test('keeps headers and actions visible while the content scrolls', async ({ page }) => {
   // Petit téléphone et textes longs : le contenu dépasse largement l'écran.
   await page.setViewportSize({ width: 360, height: 560 });
   await page.goto('./');
@@ -215,9 +215,14 @@ test('keeps the actions visible without scrolling in every mode', async ({ page 
     await button('Suivante').click();
     // La question suivante s'affiche depuis le haut.
     await expect(page.getByRole('heading', { name: /gaz/ })).toBeInViewport();
-    await expectVisible('Quitter la partie');
     await button(/^Azote/).click();
     await expectVisible('Valider');
+    // L'en-tête reste en place quand le contenu défile jusqu'en bas.
+    await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expectVisible('Quitter la partie');
     await leave();
   }
 
@@ -229,6 +234,75 @@ test('keeps the actions visible without scrolling in every mode', async ({ page 
   await expectVisible('Question suivante');
   await button(/^Ma copie/).click();
   await expectVisible('Rendre ma copie');
+});
+
+test('keeps the chosen theme after a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  const background = () =>
+    page.evaluate(() => {
+      const shell = document.querySelector('main');
+      return shell === null ? '' : getComputedStyle(shell).backgroundColor;
+    });
+  const light = await background();
+  await page.getByRole('button', { name: 'Passer en mode sombre' }).click();
+  const dark = await background();
+  expect(dark).not.toBe(light);
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Passer en mode clair' })).toBeVisible();
+  expect(await background()).toBe(dark);
+});
+
+test('draws effects during a game, then clears them, unless motion is reduced', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./');
+  await importSeries(page);
+  const start = async () => {
+    await page.getByRole('button', { name: 'Jouer Révisions générales' }).click();
+    await page.getByRole('button', { name: /^Entraînement/ }).click();
+  };
+  const leave = async () => {
+    await page.getByRole('button', { name: 'Quitter la partie' }).click();
+    await page.getByRole('button', { name: 'Abandonner la partie' }).click();
+    await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
+  };
+  const canvas = page.locator('canvas');
+  // Le calque est transparent là où rien n'est dessiné.
+  const paintedPixels = () =>
+    canvas.evaluate(
+      (element: HTMLCanvasElement) =>
+        new Promise<number>((resolve) => {
+          requestAnimationFrame(() => {
+            const copy = new OffscreenCanvas(element.width, element.height);
+            const context = copy.getContext('2d');
+            context?.drawImage(element, 0, 0);
+            const data = context?.getImageData(0, 0, copy.width, copy.height).data ?? [];
+            let count = 0;
+            for (let index = 3; index < data.length; index += 4) if (data[index] !== 0) count++;
+            resolve(count);
+          });
+        }),
+    );
+
+  await expect(canvas).toHaveCount(0);
+  await start();
+  await expect(canvas).toBeAttached();
+  await page.getByRole('button', { name: /^Rome/ }).click();
+  await expect.poll(paintedPixels, { intervals: [50] }).toBeGreaterThan(0);
+  await expect.poll(paintedPixels, { timeout: 10_000 }).toBe(0);
+  await leave();
+  await expect(canvas).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start();
+  await page.getByRole('button', { name: /^Rome/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bien joué' })).toBeVisible();
+  await expect(canvas).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test('creates a series with an external AI, offline except for the AI', async ({

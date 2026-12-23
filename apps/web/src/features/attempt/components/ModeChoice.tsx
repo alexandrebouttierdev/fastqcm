@@ -1,5 +1,6 @@
 import type { AttemptMode } from '@fastqcm/domain';
 import { PageShell } from '@/components/layout/PageShell';
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ChoiceCard } from '@/components/ui/ChoiceCard';
 import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
@@ -46,9 +47,11 @@ export function ModeChoice({ services, seriesId, onChoose, onExit }: ModeChoiceP
 
   return (
     <PageShell>
-      <div className="-ml-3">
-        <IconButton icon="back" label="Retour à la bibliothèque" onClick={onExit} />
-      </div>
+      <ScreenHeader>
+        <div className="-ml-3">
+          <IconButton icon="back" label="Retour à la bibliothèque" onClick={onExit} />
+        </div>
+      </ScreenHeader>
       <AttemptAlert text={errorText} />
       {presentation !== undefined && (
         <>

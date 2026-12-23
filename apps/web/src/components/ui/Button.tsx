@@ -14,19 +14,21 @@ const tones = {
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   readonly tone?: keyof typeof tones;
   readonly isWide?: boolean;
+  readonly isCompact?: boolean;
 }
 
 export function Button({
   type = 'button',
   tone = 'surface',
   isWide = false,
+  isCompact = false,
   ...props
 }: ButtonProps) {
   return (
     <button
       {...props}
       type={type}
-      className={`inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-2 font-display text-lg/tight font-extrabold disabled:cursor-default disabled:opacity-60 ${tones[tone]} ${isWide ? 'w-full' : ''}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl py-2 font-display font-extrabold disabled:cursor-default disabled:opacity-60 ${isCompact ? 'min-h-12 px-3.5 text-base' : 'min-h-13 px-5 text-lg/tight'} ${tones[tone]} ${isWide ? 'w-full' : ''}`}
     />
   );
 }

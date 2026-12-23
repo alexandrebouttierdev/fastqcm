@@ -1,4 +1,6 @@
+import type { MouseEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { usePlayEffect } from '../effects/effects-context';
 import { toLetter } from '../labels';
 
 export type AnswerState = 'idle' | 'selected' | 'right' | 'wrong';
@@ -18,12 +20,29 @@ const rowTones: Readonly<Record<AnswerState, string>> = {
   wrong: 'border-ko bg-ko-soft text-ink',
 };
 
+const rowMotions: Readonly<Record<AnswerState, string>> = {
+  idle: '',
+  selected: 'motion-safe:animate-squish',
+  right: 'motion-safe:animate-squish',
+  wrong: 'motion-safe:animate-shake',
+};
+
 const markTones: Readonly<Record<AnswerState, string>> = {
   idle: 'border-current',
   selected: 'border-current',
   right: 'border-ok bg-ok text-page',
   wrong: 'border-ko bg-ko text-page',
 };
+
+/** Éclat de bulles au centre du bouton, identique pour une bonne ou une mauvaise réponse. */
+function usePickWithEffect(onPick: () => void) {
+  const play = usePlayEffect();
+  return (event: MouseEvent<HTMLButtonElement>) => {
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    play({ kind: 'pop', x: left + width / 2, y: top + height / 2 });
+    onPick();
+  };
+}
 
 export interface AnswerOptionProps {
   readonly index: number;
@@ -35,14 +54,15 @@ export interface AnswerOptionProps {
 
 /** Grande tuile de couleur. Une fois la réponse validée, seule la tuile choisie reste colorée. */
 export function AnswerTile({ index, text, isSelected, isLocked, onPick }: AnswerOptionProps) {
+  const handlePick = usePickWithEffect(onPick);
   const isDimmed = isLocked && !isSelected;
   return (
     <button
       type="button"
       aria-pressed={isSelected}
       disabled={isLocked}
-      onClick={onPick}
-      className={`relief relative flex min-h-36 w-full items-center justify-center rounded-[26px] px-3.5 pt-14 pb-5 font-display text-[23px]/tight font-extrabold wrap-anywhere whitespace-pre-wrap enabled:cursor-pointer md:text-3xl/tight ${
+      onClick={handlePick}
+      className={`relief relative flex min-h-36 w-full items-center justify-center rounded-[26px] px-3.5 pt-14 pb-5 font-display text-[23px]/tight font-extrabold wrap-anywhere whitespace-pre-wrap enabled:cursor-pointer md:text-3xl/tight ${isSelected ? 'motion-safe:animate-squish' : ''} ${
         isDimmed
           ? 'bg-cobalt-edge text-white [--edge:var(--color-cobalt-deep)]'
           : `text-night ${tileTones[index] ?? tileTones[0]}`
@@ -76,14 +96,15 @@ export function AnswerRow({
   note,
   isMultiple,
 }: AnswerRowProps) {
+  const handlePick = usePickWithEffect(onPick);
   const icon = state === 'right' ? 'check' : 'close';
   return (
     <button
       type="button"
       aria-pressed={isSelected}
       disabled={isLocked}
-      onClick={onPick}
-      className={`flex min-h-16 w-full items-center gap-3.5 rounded-[22px] border-2 border-b-[7px] py-2 pr-4 pl-3 text-left font-display text-xl/snug font-bold focus-visible:outline-ink enabled:cursor-pointer enabled:active:translate-y-0.5 enabled:active:border-b-[5px] ${rowTones[state]}`}
+      onClick={handlePick}
+      className={`flex min-h-16 w-full items-center gap-3.5 rounded-[22px] border-2 border-b-[7px] py-2 pr-4 pl-3 text-left font-display text-xl/snug font-bold focus-visible:outline-ink enabled:cursor-pointer enabled:active:translate-y-0.5 enabled:active:border-b-[5px] ${rowTones[state]} ${rowMotions[state]}`}
     >
       <span
         aria-hidden="true"

@@ -20,7 +20,7 @@ export interface ChoiceCardProps {
 
 /** Grande carte de couleur, pour un choix qui engage la suite. */
 export function ChoiceCard({ tone, icon, title, description, onClick, children }: ChoiceCardProps) {
-  const className = `relief relative flex min-h-36 w-full cursor-pointer items-center gap-4 rounded-[28px] px-5 py-4 text-left outline-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-3 focus-visible:outline-ink ${tones[tone]}`;
+  const className = `relief relative flex min-h-36 motion-safe:animate-pop-in w-full cursor-pointer items-center gap-4 rounded-[28px] px-5 py-4 text-left outline-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-3 focus-visible:outline-ink ${tones[tone]}`;
   const content = (
     <>
       <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-white text-night max-[359px]:size-14">

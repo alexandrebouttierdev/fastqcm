@@ -121,7 +121,7 @@ Vues, composants, hooks, état d'interface, navigation, PWA et intégration Phas
 
 ## 5. Phaser
 
-Phaser est limité aux animations, feedback et interactions ludiques. Le score, les chronomètres métier et les transitions d'état restent dans le moteur TypeScript.
+Phaser est limité aux animations, feedback et interactions ludiques. Le score, les chronomètres métier et les transitions d'état restent dans le moteur TypeScript. Il est confiné au calque `features/attempt/effects` (ADR-0019).
 
 ## 6. État applicatif
 

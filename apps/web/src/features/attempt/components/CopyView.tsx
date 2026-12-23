@@ -1,6 +1,7 @@
 import type { CopyEntry, ExamAttempt } from '@fastqcm/application';
 import { useState } from 'react';
 import { ActionBar } from '@/components/layout/ActionBar';
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -30,19 +31,21 @@ export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
 
   return (
     <>
-      <header className="-ml-2 flex items-center gap-1.5">
-        <IconButton
-          icon="back"
-          label={`Revenir à la question ${String(questionNumber)}`}
-          disabled={isBusy}
-          onClick={() => {
-            onOpen(question.id);
-          }}
-        />
-        <h1 ref={headingRef} tabIndex={-1} className="text-[28px]">
-          Ma copie
-        </h1>
-      </header>
+      <ScreenHeader>
+        <div className="-ml-2 flex items-center gap-1.5">
+          <IconButton
+            icon="back"
+            label={`Revenir à la question ${String(questionNumber)}`}
+            disabled={isBusy}
+            onClick={() => {
+              onOpen(question.id);
+            }}
+          />
+          <h1 ref={headingRef} tabIndex={-1} className="text-[28px]">
+            Ma copie
+          </h1>
+        </div>
+      </ScreenHeader>
 
       {/* Les repères du bord gauche ont le même pas que les lignes : 44 px. */}
       <div

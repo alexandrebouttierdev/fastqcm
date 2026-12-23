@@ -14,7 +14,7 @@ export function MascotSpeech({ mood, children }: MascotSpeechProps) {
       <div className="w-26 shrink-0 max-[359px]:w-16">
         <Mascot mood={mood} />
       </div>
-      <div className="relative min-w-0 flex-1 rounded-3xl border-2 border-line bg-surface px-4 py-3 text-ink">
+      <div className="relative min-w-0 flex-1 origin-left rounded-3xl motion-safe:animate-pop-in border-2 border-line bg-surface px-4 py-3 text-ink">
         <span
           aria-hidden="true"
           className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-line bg-surface"

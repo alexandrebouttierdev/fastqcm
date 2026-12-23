@@ -11,6 +11,10 @@ const uiLibraries = {
   group: ['react', 'react/*', 'react-dom', 'react-dom/*', 'zustand', 'phaser'],
   message: 'Les packages métier et données sont indépendants de React et de Phaser.',
 };
+const phaserLibrary = {
+  group: ['phaser'],
+  message: 'Phaser est réservé au calque d’effets (src/features/attempt/effects).',
+};
 const dataLibraries = {
   group: ['dexie', 'dexie/*', '@supabase/*'],
   message: 'Dexie et Supabase sont réservés à @fastqcm/data.',
@@ -106,10 +110,14 @@ export default defineConfig(
     files: ['apps/web/src/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
     languageOptions: { globals: globals.browser },
-    rules: restrictImports(dataLibraries),
+    rules: restrictImports(dataLibraries, phaserLibrary),
   },
   {
     files: ['apps/web/src/{features,components,hooks,lib}/**/*.{ts,tsx}'],
+    rules: restrictImports(dataLibraries, dataPackage, applicationLayer, features, phaserLibrary),
+  },
+  {
+    files: ['apps/web/src/features/attempt/effects/**/*.{ts,tsx}'],
     rules: restrictImports(dataLibraries, dataPackage, applicationLayer, features),
   },
   prettier,

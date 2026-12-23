@@ -1,9 +1,11 @@
 import type { ExamAttempt } from '@fastqcm/application';
 import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
+import { AnswerItem } from './AnswerItem';
 import { AnswerRow } from './AnswerOption';
 
 export interface ExamQuestionProps {
@@ -46,25 +48,27 @@ export function ExamQuestion({
 
   return (
     <>
-      <header className="-ml-2 flex items-center justify-between gap-2">
-        <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
-        <p className="text-center font-display text-[19px]/tight font-extrabold">
-          Question {questionNumber} sur {questionCount}
-        </p>
-        <button
-          type="button"
-          aria-pressed={isFlagged}
-          onClick={() => {
-            onFlag(!isFlagged);
-          }}
-          className="relief flex min-h-12 cursor-pointer items-center gap-1.5 rounded-2xl bg-surface px-3 font-display text-base whitespace-nowrap font-extrabold [--edge:var(--exam-edge)] aria-pressed:bg-ink aria-pressed:text-page"
-        >
-          <Icon name="flag" size={18} />À revoir
-        </button>
-      </header>
+      <ScreenHeader>
+        <div className="-ml-2 flex flex-1 items-center justify-between gap-2">
+          <IconButton icon="close" label="Quitter la partie" disabled={isBusy} onClick={onLeave} />
+          <p className="text-center font-display text-[19px]/tight font-extrabold">
+            Question {questionNumber} sur {questionCount}
+          </p>
+          <button
+            type="button"
+            aria-pressed={isFlagged}
+            onClick={() => {
+              onFlag(!isFlagged);
+            }}
+            className="relief flex min-h-12 cursor-pointer items-center gap-1.5 rounded-2xl bg-surface px-3 font-display text-base whitespace-nowrap font-extrabold [--edge:var(--exam-edge)] aria-pressed:bg-ink aria-pressed:text-page"
+          >
+            <Icon name="flag" size={18} />À revoir
+          </button>
+        </div>
+      </ScreenHeader>
 
       <div className="my-auto flex flex-col gap-5">
-        <div className="rounded-[28px] bg-surface px-5 py-6 text-center shadow-[0_7px_0_var(--exam-edge)]">
+        <div className="motion-safe:animate-drop-in rounded-[28px] bg-surface px-5 py-6 text-center shadow-[0_7px_0_var(--exam-edge)]">
           <h1
             id="question-text"
             ref={headingRef}
@@ -81,7 +85,7 @@ export function ExamQuestion({
         </div>
         <ul aria-labelledby="question-text" className="flex flex-col gap-3.5">
           {question.answers.map(({ id, text }, index) => (
-            <li key={id} className="flex">
+            <AnswerItem key={id} index={index}>
               <AnswerRow
                 index={index}
                 text={text}
@@ -92,7 +96,7 @@ export function ExamQuestion({
                   pick(id);
                 }}
               />
-            </li>
+            </AnswerItem>
           ))}
         </ul>
       </div>

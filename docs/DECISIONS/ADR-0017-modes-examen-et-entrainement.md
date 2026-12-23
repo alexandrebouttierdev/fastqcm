@@ -47,4 +47,4 @@ En examen comme en classique, les cas d'usage ne transmettent pas les bonnes ré
 - Le contrat JSON et le modèle PostgreSQL ne changent pas.
 - Les polices et la mascotte sont dans le cache hors ligne.
 
-À spécifier : les modes chronométré et survie, les réglages avant partie, le choix manuel du thème clair ou sombre et les réglages d'animation.
+À spécifier : les modes chronométré et survie, les réglages avant partie et les réglages d'animation. Le choix manuel du thème est décidé par l'ADR-0019.

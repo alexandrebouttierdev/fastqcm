@@ -13,7 +13,7 @@ const dots = [
   { x: 366, y: 44, r: 6, tone: 'text-sky', isFull: true },
 ] as const;
 
-/** Bulles de fête, immobiles : seule la mascotte bouge. */
+/** Bulles de fête, immobiles : elles restent seules quand les animations sont réduites. */
 export function Confetti() {
   return (
     <svg

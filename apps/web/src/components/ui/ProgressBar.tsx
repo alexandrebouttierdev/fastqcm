@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 export interface ProgressBarProps {
   readonly value: number;
   readonly max: number;
@@ -13,12 +15,21 @@ export function ProgressBar({ value, max, tone }: ProgressBarProps) {
     >
       {value > 0 && (
         <div
-          className={`h-full min-w-5 rounded-full px-2 py-1 ${tone === 'sun' ? 'bg-sun' : 'bg-mint'}`}
-          style={{ width: `${String((100 * value) / max)}%` }}
+          className={`h-full min-w-5 rounded-full px-2 py-1 motion-safe:animate-grow ${tone === 'sun' ? 'bg-sun' : 'bg-mint'}`}
+          style={
+            {
+              width: toPercentage(value, max),
+              '--from': toPercentage(value - 1, max),
+            } as CSSProperties
+          }
         >
           <div className="h-1 rounded-full bg-white/50" />
         </div>
       )}
     </div>
   );
+}
+
+function toPercentage(value: number, max: number): string {
+  return `${String((100 * value) / max)}%`;
 }

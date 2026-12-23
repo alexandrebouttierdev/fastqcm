@@ -1,11 +1,12 @@
 import type { AttemptResult, CorrectedQuestion } from '@fastqcm/application';
 import type { QuestionOutcome } from '@fastqcm/domain';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Mascot } from '@/components/ui/Mascot';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
+import { usePlayEffect } from '../effects/effects-context';
 import { formatDuration, formatNumber, outcomeLabels } from '../labels';
 import { Confetti } from './Confetti';
 
@@ -25,12 +26,18 @@ export function AttemptResultView({ result, onExit }: AttemptResultViewProps) {
   const { passed, percentage, score, maxScore, passThreshold, elapsedMs, questions } = result;
   const correctionRef = useRef<HTMLHeadingElement>(null);
   const headingRef = useScreenEntry();
+  const play = usePlayEffect();
+  useEffect(() => {
+    if (passed) {
+      play({ kind: 'rain' });
+    }
+  }, [play, passed]);
 
   return (
     <PageShell>
       <section className="relative -mx-4 -mt-4 flex flex-col items-center overflow-hidden rounded-b-[40px] bg-cobalt px-5 pt-10 pb-15 text-center text-white sm:mx-0 sm:mt-0 sm:rounded-[40px]">
         {passed && <Confetti />}
-        <div className={`relative ${passed ? 'motion-safe:animate-hop' : ''}`}>
+        <div className="relative">
           <Mascot mood={passed ? 'cheering' : 'happy'} size={176} />
         </div>
         <h1 ref={headingRef} tabIndex={-1} className="relative mt-4 text-[42px]/none">
@@ -122,7 +129,9 @@ interface StatisticProps {
 
 function Statistic({ label, tone, children }: StatisticProps) {
   return (
-    <div className={`rounded-[22px] px-1.5 py-3 shadow-[0_6px_0_var(--edge)] ${tone}`}>
+    <div
+      className={`rounded-[22px] px-1.5 py-3 motion-safe:animate-pop-in shadow-[0_6px_0_var(--edge)] ${tone}`}
+    >
       <dt className="text-[15px]">{label}</dt>
       <dd className="font-display text-[21px]/tight font-extrabold sm:text-2xl/tight">
         {children}

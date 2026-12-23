@@ -1,6 +1,8 @@
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Logo } from '@/components/ui/Logo';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export interface LibraryHeaderProps {
   readonly isBusy: boolean;
@@ -9,15 +11,22 @@ export interface LibraryHeaderProps {
 
 export function LibraryHeader({ isBusy, onImport }: LibraryHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        <Logo />
-        <h1 className="text-[26px] whitespace-nowrap max-[359px]:text-[21px]">FastQcm</h1>
+    <ScreenHeader>
+      <div className="flex flex-1 items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <Logo />
+          <h1 className="text-[26px] whitespace-nowrap max-[359px]:text-[21px]">FastQcm</h1>
+        </div>
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <Button isCompact disabled={isBusy} onClick={onImport}>
+            <span className="max-[359px]:hidden">
+              <Icon name="import" size={20} />
+            </span>
+            Importer
+          </Button>
+        </div>
       </div>
-      <Button disabled={isBusy} onClick={onImport}>
-        <Icon name="import" size={20} />
-        Importer
-      </Button>
-    </header>
+    </ScreenHeader>
   );
 }

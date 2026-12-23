@@ -7,6 +7,13 @@
     <meta name="description" content="Créer, organiser et réaliser des QCM." />
     <link rel="icon" href="/icons/fastqcm.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <script>
+      // Avant le premier affichage, pour éviter un éclair dans l'autre thème (src/lib/theme.ts).
+      try {
+        const theme = localStorage.getItem('fastqcm-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>FastQcm</title>
   </head>
   <body>

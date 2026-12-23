@@ -8,7 +8,7 @@ export function Logo() {
         strokeWidth="4.4"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="stroke-mint dark:stroke-mint-edge"
+        className="stroke-(--logo-check)"
       />
     </svg>
   );
