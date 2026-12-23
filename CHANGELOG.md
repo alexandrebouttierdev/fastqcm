@@ -18,6 +18,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Une base locale par espace : sans compte ou par compte.
 - Bibliothèque locale : thèmes, sous-thèmes, séries versionnées, import et export.
 - Publication automatique sur GitHub Pages.
+- Configuration du déploiement sur Vercel.
 - Écran d'essai temporaire pour importer, voir et exporter des séries.
 - Mode classique : partie enregistrée à chaque action, reprise, abandon et correction finale.
 - Modes examen et entraînement, avec choix du mode avant chaque partie.

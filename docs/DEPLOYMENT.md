@@ -2,7 +2,7 @@
 
 ## 1. Hébergement cible
 
-- PWA : GitHub Pages ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)).
+- PWA : GitHub Pages ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)), et Vercel ([ADR-0022](DECISIONS/ADR-0022-publication-sur-vercel.md)).
 - Backend : Supabase Cloud.
 - Code : GitHub.
 - CI/CD : GitHub Actions.
