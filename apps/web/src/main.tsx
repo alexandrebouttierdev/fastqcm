@@ -6,6 +6,7 @@ import { App } from '@/app/App';
 import { parseEnvironment } from '@/app/config/environment';
 import type { AttemptServices } from '@/features/attempt';
 import type { LibraryServices } from '@/features/library';
+import { startAnalytics } from '@/lib/analytics';
 import { createBugsnagReporter } from '@/lib/observability/bugsnag-reporter';
 import { createErrorHandler, installGlobalErrorHandlers } from '@/lib/observability/error-handler';
 import { disabledErrorReporter } from '@/lib/observability/error-reporter';
@@ -91,6 +92,7 @@ createRoot(container, {
     <App
       version={__APP_VERSION__}
       environmentName={environment.name}
+      hasVisitStatistics={environment.hasVisitStatistics}
       openLocalDatabase={openDatabase}
       libraryServices={libraryServices}
       attemptServices={attemptServices}
@@ -98,5 +100,9 @@ createRoot(container, {
     />
   </StrictMode>,
 );
+
+if (environment.hasVisitStatistics) {
+  startAnalytics().catch(handleApplicationError);
+}
 
 logger.info('app.started', { version: __APP_VERSION__, environment: environment.name });

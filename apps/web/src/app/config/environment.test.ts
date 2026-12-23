@@ -12,6 +12,7 @@ describe('parseEnvironment', () => {
         name: 'development',
         logLevel: 'debug',
         bugsnagApiKey: undefined,
+        hasVisitStatistics: false,
         cloud: undefined,
       },
     });
@@ -32,6 +33,12 @@ describe('parseEnvironment', () => {
   it('lets a production build target another environment', () => {
     expect(parseEnvironment({ MODE: 'production', VITE_APP_ENV: 'staging' })).toMatchObject({
       value: { name: 'staging' },
+    });
+  });
+
+  it('offers visit statistics only where they are turned on', () => {
+    expect(parseEnvironment({ MODE: 'production', VITE_VERCEL_ANALYTICS: 'on' })).toMatchObject({
+      value: { hasVisitStatistics: true },
     });
   });
 

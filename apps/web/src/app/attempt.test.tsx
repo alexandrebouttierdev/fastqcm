@@ -67,6 +67,7 @@ function renderApp() {
       <App
         version="test"
         environmentName="test"
+        hasVisitStatistics={false}
         openLocalDatabase={() => Promise.resolve({ ok: true, value: undefined })}
         libraryServices={{
           library: services.attempts,

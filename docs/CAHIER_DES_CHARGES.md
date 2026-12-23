@@ -180,7 +180,7 @@ La page publique porte un titre, une description, une adresse canonique, des don
 
 RLS isole les comptes. Validation stricte, limite import, anti-abus, limitation tentatives login, CAPTCHA après échecs, audits dépendances, détection secrets, tests OWASP/RLS/auth, fuzzing et tests d'intrusion automatisés.
 
-Collecte minimale, aucun tracking publicitaire/comportemental externe. Statistiques anonymisées facultatives avec consentement explicite désactivé par défaut et retrait possible. CGU et politique confidentialité accessibles ; version/date d'acceptation conservées.
+Collecte minimale, aucun tracking publicitaire/comportemental externe. Statistiques anonymisées facultatives avec consentement explicite désactivé par défaut et retrait possible ([ADR-0023](DECISIONS/ADR-0023-statistiques-de-visite.md)). CGU et politique confidentialité accessibles ; version/date d'acceptation conservées.
 
 ## 16. Observabilité et support
 

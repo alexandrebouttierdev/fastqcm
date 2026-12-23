@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { AnalyticsConsent } from '@/components/ui/AnalyticsConsent';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { AttemptPanel, type AttemptServices } from '@/features/attempt';
 import { LibraryPanel, type LibraryServices, type PlayRequest } from '@/features/library';
@@ -12,6 +13,7 @@ import { useAppUpdate } from './pwa/useAppUpdate';
 export interface AppProps {
   readonly version: string;
   readonly environmentName: string;
+  readonly hasVisitStatistics: boolean;
   readonly openLocalDatabase: OpenLocalDatabase;
   readonly libraryServices: LibraryServices;
   readonly attemptServices: AttemptServices;
@@ -21,6 +23,7 @@ export interface AppProps {
 export function App({
   version,
   environmentName,
+  hasVisitStatistics,
   openLocalDatabase,
   libraryServices,
   attemptServices,
@@ -43,11 +46,14 @@ export function App({
           />
           {!isEditing && (
             <SiteFooter>
-              <SystemStatus
-                version={version}
-                environmentName={environmentName}
-                openLocalDatabase={openLocalDatabase}
-              />
+              <div className="min-w-0">
+                <SystemStatus
+                  version={version}
+                  environmentName={environmentName}
+                  openLocalDatabase={openLocalDatabase}
+                />
+                {hasVisitStatistics && <AnalyticsConsent onError={onError} />}
+              </div>
             </SiteFooter>
           )}
         </PageShell>

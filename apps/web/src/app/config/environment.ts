@@ -10,6 +10,8 @@ export interface Environment {
   readonly name: EnvironmentName;
   readonly logLevel: (typeof logLevels)[number];
   readonly bugsnagApiKey: string | undefined;
+  /** Vrai seulement sur le site publié par Vercel, seul à fournir le script (ADR-0023). */
+  readonly hasVisitStatistics: boolean;
   readonly cloud: { readonly url: string; readonly publishableKey: string } | undefined;
 }
 
@@ -23,6 +25,7 @@ const environmentSchema = z
     VITE_APP_ENV: optional(z.enum(environmentNames)),
     VITE_LOG_LEVEL: optional(z.enum(logLevels)),
     VITE_BUGSNAG_API_KEY: optional(z.string().regex(/^[0-9a-f]{32}$/i)),
+    VITE_VERCEL_ANALYTICS: optional(z.literal('on')),
     VITE_SUPABASE_URL: optional(z.url({ protocol: /^https?$/ })),
     VITE_SUPABASE_PUBLISHABLE_KEY: optional(
       z.string().refine((key) => !isPrivilegedSupabaseKey(key)),
@@ -56,6 +59,7 @@ export function parseEnvironment(
     name,
     logLevel: variables.VITE_LOG_LEVEL ?? (name === 'development' ? 'debug' : 'warn'),
     bugsnagApiKey: variables.VITE_BUGSNAG_API_KEY,
+    hasVisitStatistics: variables.VITE_VERCEL_ANALYTICS === 'on',
     cloud: url !== undefined && publishableKey !== undefined ? { url, publishableKey } : undefined,
   });
 }

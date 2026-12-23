@@ -83,6 +83,8 @@ et la synchronisation entre appareils sont prévus pour la version 2.
 ## Vos données
 
 - Vos séries et vos parties restent **dans votre navigateur**. Il n'y a ni compte ni serveur.
+- Les statistiques de visite sont **désactivées par défaut**. Si vous les autorisez en bas de
+  l'accueil, Vercel compte vos visites sans cookie, jamais vos QCM ni vos réponses.
 - Effacer les données du navigateur les supprime : exportez les séries auxquelles vous tenez.
 
 ## Développer
