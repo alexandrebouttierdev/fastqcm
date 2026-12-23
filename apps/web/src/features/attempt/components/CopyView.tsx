@@ -1,10 +1,12 @@
 import type { CopyEntry, ExamAttempt } from '@fastqcm/application';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { useScreenEntry } from '@/hooks/useScreenEntry';
 import { countLabel, toLetter } from '../labels';
-import { IconButton } from './IconButton';
 
 /** Comme sur une feuille d'examen : les lettres sont rappelées toutes les dix questions. */
 const BLOCK_SIZE = 10;
@@ -19,10 +21,7 @@ export interface CopyViewProps {
 export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
   const { copy, question, questionNumber } = attempt;
   const [isConfirming, setIsConfirming] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const headingRef = useScreenEntry();
 
   const answerCount = Math.max(...copy.map(({ selection }) => selection.length));
   const blocks = Array.from({ length: Math.ceil(copy.length / BLOCK_SIZE) }, (_, index) =>
@@ -84,45 +83,44 @@ export function CopyView({ attempt, isBusy, onOpen, onHandIn }: CopyViewProps) {
         ))}
       </div>
 
-      <div role="status" className="mt-auto">
-        <MascotSpeech mood="thinking">
-          {isConfirming ? (
-            <p>
-              <strong>Rendre la copie termine l’examen.</strong> Vous ne pourrez plus rien modifier.
-            </p>
-          ) : (
-            <Summary copy={copy} />
-          )}
-        </MascotSpeech>
-      </div>
-      {isConfirming ? (
-        <div className="flex flex-col gap-4">
+      <MascotSpeech mood="thinking">
+        <Summary copy={copy} />
+      </MascotSpeech>
+      <ActionBar>
+        {isConfirming ? (
+          <div className="flex flex-col gap-4">
+            {/* Rappelé ici : le bilan de la copie peut se trouver hors de l'écran. */}
+            <div role="alert">
+              <Summary copy={copy} />
+              <p>Rendre la copie termine l’examen : vous ne pourrez plus rien modifier.</p>
+            </div>
+            <Button
+              isWide
+              autoFocus
+              disabled={isBusy}
+              onClick={() => {
+                setIsConfirming(false);
+              }}
+            >
+              Continuer l’examen
+            </Button>
+            <Button tone="ink" isWide disabled={isBusy} onClick={onHandIn}>
+              Confirmer et rendre ma copie
+            </Button>
+          </div>
+        ) : (
           <Button
+            tone="ink"
             isWide
-            autoFocus
             disabled={isBusy}
             onClick={() => {
-              setIsConfirming(false);
+              setIsConfirming(true);
             }}
           >
-            Continuer l’examen
+            Rendre ma copie
           </Button>
-          <Button tone="ink" isWide disabled={isBusy} onClick={onHandIn}>
-            Confirmer et rendre ma copie
-          </Button>
-        </div>
-      ) : (
-        <Button
-          tone="ink"
-          isWide
-          disabled={isBusy}
-          onClick={() => {
-            setIsConfirming(true);
-          }}
-        >
-          Rendre ma copie
-        </Button>
-      )}
+        )}
+      </ActionBar>
     </>
   );
 }

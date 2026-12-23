@@ -1,4 +1,4 @@
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { Icon, type IconName } from './Icon';
 
 export interface IconButtonProps {
   readonly icon: IconName;

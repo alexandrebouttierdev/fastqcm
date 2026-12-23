@@ -87,6 +87,10 @@
 }
 
 @layer base {
+  /* Un élément atteint au clavier n'est pas caché sous la barre d'actions. */
+  html {
+    scroll-padding-block: 5rem 9rem;
+  }
   body {
     @apply bg-page font-sans text-[17px]/snug text-ink;
   }
@@ -103,6 +107,11 @@
   [tabindex='-1']:focus-visible {
     outline: none;
   }
+}
+
+/* Champ de saisie. */
+@utility field {
+  @apply mt-1 block min-h-13 w-full rounded-2xl border-2 border-muted bg-page px-4 py-2.5 font-sans font-normal text-ink;
 }
 
 /* Bouton en relief : `--edge` est la couleur de sa tranche, il s'enfonce quand on appuie. */

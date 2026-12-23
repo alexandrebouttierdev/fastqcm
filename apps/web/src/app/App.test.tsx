@@ -66,6 +66,12 @@ describe('App', () => {
 
     expect(await screen.findByText('Disponible')).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'FastQcm' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /^Alexandre Bouttier/ })).toHaveAttribute(
+      'href',
+      'https://www.alexandrebouttier.fr',
+    );
+    expect(screen.getByRole('link', { name: /^GitHub/ })).toBeVisible();
+    expect(screen.getByRole('link', { name: /^LinkedIn/ })).toBeVisible();
     expect(screen.queryByText('Une nouvelle version est disponible.')).toBeNull();
   });
 

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 const tones = {
-  page: 'bg-page text-ink',
-  cobalt: 'bg-cobalt text-white',
-  exam: 'bg-exam text-ink',
+  page: 'bg-page text-ink [--shell:var(--page)]',
+  cobalt: 'bg-cobalt text-white [--shell:var(--color-cobalt)]',
+  exam: 'bg-exam text-ink [--shell:var(--exam)]',
 } as const;
 
 const widths = { narrow: 'max-w-xl', medium: 'max-w-5xl', wide: 'max-w-6xl' } as const;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { AttemptPanel, type AttemptServices } from '@/features/attempt';
 import { LibraryPanel, type LibraryServices, type PlayRequest } from '@/features/library';
@@ -35,11 +36,13 @@ export function App({
           {/* Jamais proposée pendant une partie (ADR-0006). */}
           <UpdatePrompt update={update} />
           <LibraryPanel services={libraryServices} onPlay={setPlayed} />
-          <SystemStatus
-            version={version}
-            environmentName={environmentName}
-            openLocalDatabase={openLocalDatabase}
-          />
+          <SiteFooter>
+            <SystemStatus
+              version={version}
+              environmentName={environmentName}
+              openLocalDatabase={openLocalDatabase}
+            />
+          </SiteFooter>
         </PageShell>
       ) : (
         <AttemptPanel

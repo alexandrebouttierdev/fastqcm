@@ -9,3 +9,4 @@ configure({ asyncUtilTimeout: 5000 });
 
 // Absent de jsdom, qui n'affiche rien.
 Element.prototype.scrollIntoView = () => undefined;
+window.scrollTo = () => undefined;

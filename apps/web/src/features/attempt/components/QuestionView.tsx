@@ -1,12 +1,13 @@
 import type { SequentialAttempt } from '@fastqcm/application';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { fitsInTiles } from '../labels';
 import { AnswerRow, AnswerTile, type AnswerState } from './AnswerOption';
 import { CorrectionPanel } from './CorrectionPanel';
-import { IconButton } from './IconButton';
 
 export interface QuestionViewProps {
   readonly attempt: SequentialAttempt;
@@ -29,7 +30,13 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
 
   // Le bouton utilisé disparaît : le clavier et le lecteur d’écran suivent la partie, sans délai.
   useLayoutEffect(() => {
-    (isAnswered ? answeredRef : headingRef).current?.focus();
+    if (isAnswered) {
+      // En entraînement, le panneau de correction prend lui-même le focus.
+      answeredRef.current?.focus({ preventScroll: true });
+    } else {
+      window.scrollTo(0, 0);
+      headingRef.current?.focus({ preventScroll: true });
+    }
   }, [isAnswered]);
 
   const pick = (id: string) => {
@@ -124,28 +131,29 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
           onNext={onNext}
         />
       ) : (
-        <div className="mt-auto flex flex-col gap-3 pt-2">
+        <ActionBar>
           {isAnswered && (
-            <p ref={answeredRef} tabIndex={-1} className="text-center">
+            <p ref={answeredRef} tabIndex={-1} className="mb-2 text-center">
               Réponse enregistrée.
             </p>
           )}
-          {isMultiple && !isAnswered && (
-            <Button
-              tone={isClassic ? 'white' : 'cobalt'}
-              isWide
-              disabled={isBusy || checkedIds.length === 0}
-              onClick={() => {
-                onAnswer(checkedIds);
-              }}
-            >
-              Valider
+          <div className="flex flex-wrap-reverse items-center gap-x-3 gap-y-2 *:flex-1 *:whitespace-nowrap">
+            <Button tone={isAnswered ? 'white' : 'link'} disabled={isBusy} onClick={onNext}>
+              {isAnswered ? nextLabel : 'Passer sans répondre'}
             </Button>
-          )}
-          <Button tone={isAnswered ? 'white' : 'link'} isWide disabled={isBusy} onClick={onNext}>
-            {isAnswered ? nextLabel : 'Passer sans répondre'}
-          </Button>
-        </div>
+            {isMultiple && !isAnswered && (
+              <Button
+                tone={isClassic ? 'white' : 'cobalt'}
+                disabled={isBusy || checkedIds.length === 0}
+                onClick={() => {
+                  onAnswer(checkedIds);
+                }}
+              >
+                Valider
+              </Button>
+            )}
+          </div>
+        </ActionBar>
       )}
     </>
   );

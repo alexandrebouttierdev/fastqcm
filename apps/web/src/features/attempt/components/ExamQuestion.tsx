@@ -1,9 +1,10 @@
 import type { ExamAttempt } from '@fastqcm/application';
-import { useLayoutEffect, useRef } from 'react';
+import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { useScreenEntry } from '@/hooks/useScreenEntry';
 import { AnswerRow } from './AnswerOption';
-import { IconButton } from './IconButton';
 
 export interface ExamQuestionProps {
   readonly attempt: ExamAttempt;
@@ -29,10 +30,7 @@ export function ExamQuestion({
   onLeave,
 }: ExamQuestionProps) {
   const { question, questionNumber, questionCount, isFlagged, copy } = attempt;
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const headingRef = useScreenEntry();
   const isMultiple = question.type === 'multiple_choice';
   const selected = question.selectedAnswerIds;
   const previous = copy[questionNumber - 2];
@@ -99,20 +97,22 @@ export function ExamQuestion({
         </ul>
       </div>
 
-      <nav aria-label="Questions" className="flex items-center gap-3 max-[359px]:gap-2">
-        <StepButton icon="back" label="Question précédente" target={previous} onOpen={onOpen} />
-        <div className="flex-1">
-          <Button tone="ink" isWide onClick={onShowCopy}>
-            <span className="max-[359px]:hidden">
-              <Icon name="copy" />
-            </span>
-            <span className="whitespace-nowrap">
-              Ma copie : {copy.filter(({ isAnswered }) => isAnswered).length}/{questionCount}
-            </span>
-          </Button>
-        </div>
-        <StepButton icon="next" label="Question suivante" target={next} onOpen={onOpen} />
-      </nav>
+      <ActionBar>
+        <nav aria-label="Questions" className="flex items-center gap-3 max-[359px]:gap-2">
+          <StepButton icon="back" label="Question précédente" target={previous} onOpen={onOpen} />
+          <div className="flex-1">
+            <Button tone="ink" isWide onClick={onShowCopy}>
+              <span className="max-[359px]:hidden">
+                <Icon name="copy" />
+              </span>
+              <span className="whitespace-nowrap">
+                Ma copie : {copy.filter(({ isAnswered }) => isAnswered).length}/{questionCount}
+              </span>
+            </Button>
+          </div>
+          <StepButton icon="next" label="Question suivante" target={next} onOpen={onOpen} />
+        </nav>
+      </ActionBar>
     </>
   );
 }

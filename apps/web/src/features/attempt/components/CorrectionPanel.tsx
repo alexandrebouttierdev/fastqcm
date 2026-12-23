@@ -1,6 +1,7 @@
 import type { CorrectedQuestion } from '@fastqcm/application';
 import type { QuestionOutcome } from '@fastqcm/domain';
 import { useLayoutEffect, useRef } from 'react';
+import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
 import { Mascot, type MascotMood } from '@/components/ui/Mascot';
 import { formatNumber } from '../labels';
@@ -29,40 +30,48 @@ export function CorrectionPanel({ correction, nextLabel, isBusy, onNext }: Corre
   const { outcome, score, maxScore, explanation } = correction;
   const { title, mood } = reactions[outcome === 'unanswered' ? 'incorrect' : outcome];
   const isWrong = mood === 'sorry';
+  const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    headingRef.current?.focus();
+    // Montre la réaction et l'explication entières, ou leur début si elles dépassent l'écran.
+    sectionRef.current?.scrollIntoView({ block: 'nearest' });
+    headingRef.current?.focus({ preventScroll: true });
   }, []);
 
   return (
-    <section
-      aria-labelledby="reaction-title"
-      className={`-mx-4 mt-auto -mb-8 flex flex-col gap-4 rounded-t-[32px] px-5 pt-5 pb-8 motion-safe:animate-rise sm:mx-0 sm:mb-0 sm:rounded-[32px] ${isWrong ? 'bg-ko-soft' : 'bg-ok-soft'}`}
-    >
-      <div className="flex items-center gap-3.5">
-        <Mascot mood={mood} size={96} />
-        <div className="min-w-0 flex-1">
-          <h2
-            id="reaction-title"
-            ref={headingRef}
-            tabIndex={-1}
-            className={`text-[27px]/tight ${isWrong ? 'text-ko' : 'text-ok'}`}
-          >
-            {title}
-          </h2>
-          {outcome === 'partially_correct' && (
-            <p className="mt-1 font-bold">
-              {formatNumber(score)} / {formatNumber(maxScore)} points
-            </p>
-          )}
-          {explanation !== undefined && (
-            <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{explanation}</p>
-          )}
+    <>
+      <section
+        ref={sectionRef}
+        aria-labelledby="reaction-title"
+        className={`-mx-4 mt-auto rounded-t-[32px] px-5 pt-5 pb-2 motion-safe:animate-rise sm:-mx-6 sm:px-6 ${isWrong ? 'bg-ko-soft' : 'bg-ok-soft'}`}
+      >
+        <div className="flex items-center gap-3.5">
+          <Mascot mood={mood} size={96} />
+          <div className="min-w-0 flex-1">
+            <h2
+              id="reaction-title"
+              ref={headingRef}
+              tabIndex={-1}
+              className={`text-[27px]/tight ${isWrong ? 'text-ko' : 'text-ok'}`}
+            >
+              {title}
+            </h2>
+            {outcome === 'partially_correct' && (
+              <p className="mt-1 font-bold">
+                {formatNumber(score)} / {formatNumber(maxScore)} points
+              </p>
+            )}
+            {explanation !== undefined && (
+              <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{explanation}</p>
+            )}
+          </div>
         </div>
-      </div>
-      <Button tone={isWrong ? 'ko' : 'ok'} isWide disabled={isBusy} onClick={onNext}>
-        {nextLabel}
-      </Button>
-    </section>
+      </section>
+      <ActionBar tone={isWrong ? 'ko' : 'ok'}>
+        <Button tone={isWrong ? 'ko' : 'ok'} isWide disabled={isBusy} onClick={onNext}>
+          {nextLabel}
+        </Button>
+      </ActionBar>
+    </>
   );
 }

@@ -323,9 +323,8 @@ describe('exam mode', () => {
 
     await click('Ma copie : 2/3');
     expect(screen.getByRole('heading', { name: 'Ma copie' })).toHaveFocus();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      '1 question sans réponse, pour 0 point.1 question à revoir.',
-    );
+    expect(screen.getByText('1 question sans réponse')).toBeVisible();
+    expect(screen.getByText('1 question à revoir')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Question 2, répondue, à revoir' })).toHaveAttribute(
       'aria-current',
       'step',
@@ -337,8 +336,10 @@ describe('exam mode', () => {
     await isPressed('Vrai');
 
     await click('Ma copie : 3/3');
-    expect(screen.getByRole('status')).toHaveTextContent('Toutes les questions ont une réponse.');
     await click('Rendre ma copie');
+    const summary = 'Toutes les questions ont une réponse.';
+    expect(screen.getAllByText(summary)).toHaveLength(2);
+    expect(screen.getByText(/^Rendre la copie termine l’examen/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Continuer l’examen' })).toHaveFocus();
     expect(await database.attempts.toArray()).toMatchObject([{ status: 'in_progress' }]);
     await click('Continuer l’examen');

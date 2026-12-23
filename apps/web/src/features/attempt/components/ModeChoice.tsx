@@ -1,45 +1,37 @@
 import type { AttemptMode } from '@fastqcm/domain';
-import { useLayoutEffect, useRef } from 'react';
 import { PageShell } from '@/components/layout/PageShell';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { ChoiceCard } from '@/components/ui/ChoiceCard';
+import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { useScreenEntry } from '@/hooks/useScreenEntry';
 import type { AttemptServices } from '../hooks/useAttempt';
 import { useSeriesPresentation } from '../hooks/useSeriesPresentation';
 import { countLabel, formatNumber } from '../labels';
 import { AttemptAlert } from './AttemptAlert';
-import { IconButton } from './IconButton';
 
-interface ModeCard {
-  readonly mode: AttemptMode;
-  readonly name: string;
-  readonly description: string;
-  readonly icon: IconName;
-  readonly className: string;
-}
-
-const modes: readonly ModeCard[] = [
+const modes = [
   {
     mode: 'classic',
-    name: 'Classique',
+    title: 'Classique',
     description: 'Une question à la fois, sans retour. Correction à la fin.',
     icon: 'play',
-    className: 'bg-cobalt text-white [--edge:var(--color-cobalt-edge)]',
+    tone: 'cobalt',
   },
   {
     mode: 'exam',
-    name: 'Examen',
+    title: 'Examen',
     description: 'Circulez, modifiez, puis rendez votre copie. Correction à la fin.',
     icon: 'copy',
-    className: 'bg-sun text-night [--edge:var(--color-sun-edge)]',
+    tone: 'sun',
   },
   {
     mode: 'training',
-    name: 'Entraînement',
+    title: 'Entraînement',
     description: 'Une question à la fois, corrigée aussitôt.',
     icon: 'check',
-    className: 'bg-mint text-night [--edge:var(--color-mint-edge)]',
+    tone: 'mint',
   },
-];
+] as const;
 
 export interface ModeChoiceProps {
   readonly services: AttemptServices;
@@ -50,10 +42,7 @@ export interface ModeChoiceProps {
 
 export function ModeChoice({ services, seriesId, onChoose, onExit }: ModeChoiceProps) {
   const { presentation, errorText } = useSeriesPresentation(services, seriesId);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
-    headingRef.current?.focus();
-  }, [presentation]);
+  const headingRef = useScreenEntry(presentation);
 
   return (
     <PageShell>
@@ -74,25 +63,14 @@ export function ModeChoice({ services, seriesId, onChoose, onExit }: ModeChoiceP
             </p>
           </MascotSpeech>
           <div className="flex flex-col gap-5">
-            {modes.map(({ mode, name, description, icon, className }) => (
-              <button
+            {modes.map(({ mode, ...card }) => (
+              <ChoiceCard
                 key={mode}
-                type="button"
+                {...card}
                 onClick={() => {
                   onChoose(mode);
                 }}
-                className={`relief flex min-h-36 cursor-pointer items-center gap-4 rounded-[28px] px-5 py-4 text-left focus-visible:outline-ink ${className}`}
-              >
-                <span className="flex size-18 shrink-0 items-center justify-center rounded-full bg-white text-night">
-                  <Icon name={icon} size={40} />
-                </span>
-                <span>
-                  <span className="block font-display text-[27px]/tight font-extrabold">
-                    {name}
-                  </span>{' '}
-                  <span className="mt-1 block">{description}</span>
-                </span>
-              </button>
+              />
             ))}
           </div>
           {presentation.ignoresTimer && (

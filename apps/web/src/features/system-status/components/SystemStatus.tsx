@@ -28,7 +28,7 @@ export function SystemStatus({ version, environmentName, openLocalDatabase }: Sy
   ] as const;
 
   return (
-    <footer className="mt-auto pt-6 text-[15px] text-muted">
+    <div>
       <dl aria-live="polite" className="flex flex-wrap gap-x-5 gap-y-1">
         {entries.map(([label, value]) => (
           <div key={label} className="flex gap-1">
@@ -43,6 +43,6 @@ export function SystemStatus({ version, environmentName, openLocalDatabase }: Sy
           essayez un autre navigateur.
         </p>
       )}
-    </footer>
+    </div>
   );
 }
