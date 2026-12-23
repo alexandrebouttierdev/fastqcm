@@ -30,4 +30,4 @@ Une version locale n'a pas de statut : elle est courante ou remplacée. Les brou
 
 L'empreinte est enregistrée : changer la comparaison canonique impose de la recalculer.
 
-La file de synchronisation sera ajoutée aux mêmes transactions pour les comptes. À spécifier : deux noms identiques créés sur deux appareils, la suppression définitive et la fusion de thèmes.
+La file de synchronisation sera ajoutée aux mêmes transactions pour les comptes. À spécifier : deux noms identiques créés sur deux appareils, la suppression définitive de thèmes et leur fusion.

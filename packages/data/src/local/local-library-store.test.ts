@@ -1,8 +1,11 @@
 import 'fake-indexeddb/auto';
 import {
+  abandonPlaying,
+  archiveItem,
   confirmImport,
   createSubtheme,
   createTheme,
+  deleteArchivedSeries,
   exportSeries,
   getLibrary,
   playSeries,
@@ -238,6 +241,72 @@ describe('local attempts', () => {
 
     expect(await countRows()).toEqual(rows);
     expect(await play(series.id)).toMatchObject({ title: document.series.title });
+  });
+});
+
+describe('deleting a series forever', () => {
+  /** Deux séries ; la première a deux versions et deux parties, la seconde une de chaque. */
+  async function createTwoSeries() {
+    const first = await prepareImport(dependencies);
+    const series = await expectOk(confirmImport(dependencies, first.preview, first.decision));
+    const play = async (seriesId: string) =>
+      expectOk(playSeries({ ...dependencies, random: () => 0 }, seriesId, 'classic'));
+    await expectOk(abandonPlaying(dependencies, (await play(series.id)).attemptId));
+    const changed = { ...document, series: { ...document.series, title: 'Version 2' } };
+    const bytes = new TextEncoder().encode(JSON.stringify(changed));
+    const update = await expectOk(previewImport(dependencies, { name: 'serie.json', bytes }));
+    await expectOk(confirmImport(dependencies, update, { action: 'replace' }));
+    await play(series.id);
+    const copy = await expectOk(
+      previewImport(dependencies, {
+        name: 'serie.json',
+        bytes: new TextEncoder().encode(JSON.stringify(document)),
+      }),
+    );
+    const other = await expectOk(
+      confirmImport(dependencies, copy, { ...first.decision, action: 'copy' }),
+    );
+    await play(other.id);
+    await expectOk(archiveItem(dependencies, { kind: 'series', id: series.id }));
+    return { series, other };
+  }
+
+  it('erases its versions and attempts, and nothing else', async () => {
+    const { series, other } = await createTwoSeries();
+    expect(await countRows()).toMatchObject({
+      series: 2,
+      seriesVersions: 3,
+      seriesContents: 3,
+      attempts: 3,
+    });
+
+    await expectOk(deleteArchivedSeries(dependencies, series.id));
+
+    expect(await countRows()).toEqual({
+      themes: 1,
+      subthemes: 1,
+      series: 1,
+      seriesVersions: 1,
+      seriesContents: 1,
+      attempts: 1,
+    });
+    expect(await database.series.get(other.id)).toEqual(other);
+    expect(await database.seriesContents.get(other.currentVersionId)).toBeDefined();
+    expect((await database.attempts.toArray())[0]?.seriesId).toBe(other.id);
+  });
+
+  it('erases nothing when one of the deletions fails', async () => {
+    const { series } = await createTwoSeries();
+    const before = await countRows();
+    vi.spyOn(database.series, 'delete').mockImplementation(() =>
+      Dexie.Promise.reject(new Dexie.UnknownError('x')),
+    );
+
+    expect(await deleteArchivedSeries(dependencies, series.id)).toMatchObject({
+      ok: false,
+      error: { code: 'library_store/failed' },
+    });
+    expect(await countRows()).toEqual(before);
   });
 });
 

@@ -38,6 +38,7 @@ export {
   archiveItem,
   createSubtheme,
   createTheme,
+  deleteArchivedSeries,
   ensureSubtheme,
   moveSeries,
   moveSubtheme,

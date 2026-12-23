@@ -29,10 +29,10 @@ La bibliothèque permettait d'importer, de jouer et d'exporter, mais ni de modif
 ## Alternatives écartées
 
 - Modifier la version en place : une partie déjà jouée ne correspondrait plus à ses questions.
-- Effacer immédiatement une série : la perte serait irréversible et la suppression définitive n'est pas encore spécifiée.
+- Effacer immédiatement une série : la perte serait irréversible. L'[ADR-0021](ADR-0021-suppression-definitive-d-une-serie.md) ne le permet que depuis la corbeille.
 
 ## Conséquences
 
 Cet écran couvre le titre, la description, la difficulté, le seuil, les questions, les réponses et les explications. Les catégories, le barème, le chronomètre et l'ordre des questions sont conservés tels quels.
 
-À spécifier : la suppression définitive et le sort des parties associées, les brouillons, la vue tableau et l'annulation des actions du Builder.
+À spécifier : les brouillons, la vue tableau et l'annulation des actions du Builder.

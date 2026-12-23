@@ -178,6 +178,7 @@ export function LibraryPanel({ services, onPlay, onEditingChange }: LibraryPanel
             series={overview.archived.series}
             isBusy={isBusy}
             onRestore={(series) => void library.restore(series).then(showTop)}
+            onDelete={(series) => void library.deleteForever(series).then(showTop)}
           />
           <StorageNotice />
         </>

@@ -37,6 +37,8 @@ export interface LibraryWriter extends LibraryReader {
   /** Une version est immuable : l'ajouter deux fois est une erreur. */
   addVersion(version: SeriesVersion, content: SeriesContent): Promise<void>;
   putAttempt(attempt: Attempt): Promise<void>;
+  /** Efface la série, toutes ses versions et toutes ses parties. Irréversible. */
+  deleteSeries(id: string): Promise<void>;
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   confirmImport,
   createSubtheme,
   createTheme,
+  deleteArchivedSeries,
   ensureSubtheme,
   getLibrary,
   moveSeries,
@@ -313,4 +314,30 @@ it('reports a storage failure', async () => {
     error: storeFailure,
   });
   expect(await getLibrary(dependencies)).toEqual({ ok: false, error: storeFailure });
+});
+
+describe('deleting forever', () => {
+  it('erases an archived series, which can then be imported as new', async () => {
+    const { dependencies, series } = await createFilledLibrary();
+    await expectOk(archiveItem(dependencies, { kind: 'series', id: series.id }));
+
+    await expectOk(deleteArchivedSeries(dependencies, series.id));
+
+    expect((await expectOk(getLibrary(dependencies))).archived.series).toEqual([]);
+    const preview = await expectOk(previewImport(dependencies, toFile(sampleSeries)));
+    expect(preview.match.kind).toBe('none');
+  });
+
+  it('refuses a series that is missing or out of the bin', async () => {
+    const { dependencies, series } = await createFilledLibrary();
+
+    expect(await deleteArchivedSeries(dependencies, 'x')).toMatchObject(
+      failsWith('library/not_found'),
+    );
+    expect(await deleteArchivedSeries(dependencies, series.id)).toMatchObject(
+      failsWith('library/not_archived'),
+    );
+    const { themes } = await expectOk(getLibrary(dependencies));
+    expect(themes[0]?.subthemes[0]?.series).toHaveLength(1);
+  });
 });

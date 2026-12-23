@@ -85,6 +85,14 @@ function createWriter(database: LocalDatabase): LibraryWriter {
     putAttempt: async (attempt) => {
       await attempts.put(attempt);
     },
+    deleteSeries: async (id) => {
+      const versionIds = await seriesVersions.where({ seriesId: id }).primaryKeys();
+      await seriesContents.bulkDelete(versionIds);
+      await seriesVersions.bulkDelete(versionIds);
+      // Sans index : cette action est rare, et en ajouter un imposerait une migration.
+      await attempts.filter(({ seriesId }) => seriesId === id).delete();
+      await series.delete(id);
+    },
   };
 }
 

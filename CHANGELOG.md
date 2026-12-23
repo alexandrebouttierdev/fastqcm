@@ -29,6 +29,7 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Bouton pour passer du mode clair au mode sombre, avec choix gardé sur l'appareil.
 - Accueil refait : la mascotte propose la partie à reprendre, et chaque série a sa carte colorée.
 - Modification d'une série dans une nouvelle version, corbeille avec restauration.
+- Suppression définitive d'une série depuis la corbeille, avec ses parties, après confirmation.
 - Sons de réponse, de réussite et d'échec, avec un bouton pour les couper.
 - Jeu animé : arrivée des questions et des réponses, mascotte, éclats et confettis avec Phaser.
 

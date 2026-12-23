@@ -92,6 +92,21 @@ function toWriter(tables: ReturnType<typeof createTables>): LibraryWriter {
       return put(tables.versions, version);
     },
     putAttempt: (attempt) => put(tables.attempts, attempt),
+    deleteSeries: (id) => {
+      for (const version of [...tables.versions.values()].filter(
+        ({ seriesId }) => seriesId === id,
+      )) {
+        tables.versions.delete(version.id);
+        tables.contents.delete(version.id);
+      }
+      for (const attempt of [...tables.attempts.values()].filter(
+        ({ seriesId }) => seriesId === id,
+      )) {
+        tables.attempts.delete(attempt.id);
+      }
+      tables.series.delete(id);
+      return Promise.resolve();
+    },
   };
 }
 

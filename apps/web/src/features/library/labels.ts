@@ -69,6 +69,7 @@ const errorLabels: Readonly<Record<string, string>> = {
   'series_file/invalid_content': 'La série contient des erreurs. Rien n’a été importé.',
   'library/invalid_name': 'Le thème et le sous-thème doivent contenir de 1 à 100 caractères.',
   'library/archived_destination': 'Ce thème ou ce sous-thème est archivé.',
+  'library/not_archived': 'Cette série n’est plus dans la corbeille. Rien n’a été supprimé.',
   'library/outdated_import_preview':
     'La bibliothèque a changé depuis l’aperçu. Recommencez l’import.',
   'library/outdated_draft':

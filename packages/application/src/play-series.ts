@@ -231,7 +231,7 @@ async function findPlayableVersionId(
   return summary === undefined || summary.isHidden ? undefined : series?.currentVersionId;
 }
 
-/** Une version n'est jamais supprimée : son absence est une base endommagée, pas un refus. */
+/** Une version n'est effacée qu'avec ses parties : son absence est une base endommagée, pas un refus. */
 async function getPlayedContent(reader: LibraryReader, versionId: string): Promise<SeriesContent> {
   const content = await reader.getContent(versionId);
   if (content === undefined) {

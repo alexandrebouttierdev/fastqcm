@@ -334,6 +334,17 @@ test('edits, bins and restores a series offline', async ({ page, context }) => {
   await page.getByText('Corbeille (1)').click();
   await button('Restaurer Révisions du soir').click();
   await expect(button('Jouer Révisions du soir')).toBeVisible();
+
+  await button('Supprimer Révisions du soir').click();
+  await button('Mettre à la corbeille').click();
+  await page.getByText('Corbeille (1)').click();
+  await button('Supprimer définitivement Révisions du soir').click();
+  await expectNoOverflow();
+  await page.getByRole('button', { name: 'Supprimer définitivement', exact: true }).click();
+  await expect(page.getByText(/est supprimée définitivement/)).toBeInViewport();
+  await page.reload();
+  await expect(page.getByText('Aucune série pour le moment.')).toBeVisible();
+  await expect(page.getByText(/^Corbeille/)).toHaveCount(0);
 });
 
 test('creates a series with an external AI, offline except for the AI', async ({

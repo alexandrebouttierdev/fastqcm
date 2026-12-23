@@ -2,6 +2,7 @@ import {
   archiveItem,
   buildSeriesRequest,
   confirmImport,
+  deleteArchivedSeries,
   ensureSubtheme,
   exportSeries,
   getLibrary,
@@ -213,6 +214,16 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
       }
     });
 
+  const deleteForever = ({ id, title }: SeriesSummary) =>
+    run(async () => {
+      const result = await deleteArchivedSeries(library, id);
+      if (result.ok) {
+        await showSuccess(`« ${title} » est supprimée définitivement.`);
+      } else {
+        showError(result.error);
+      }
+    });
+
   return {
     overview,
     visibleSeries,
@@ -239,6 +250,7 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
     },
     moveToTrash,
     restore,
+    deleteForever,
     ignore: () => {
       setMessage(undefined);
       setPreview(undefined);

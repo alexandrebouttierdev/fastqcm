@@ -17,7 +17,7 @@ Le mode classique était défini par « une question à la fois ». Le moment de
 6. **Réglages.** Toutes les questions sont jouées avec les réglages de la série. « Vrai » est toujours présenté avant « Faux », même si les réponses sont mélangées.
 7. **Partie en cours.** Une série en a une seule, à reprendre ou à abandonner. Quitter l'écran la met en pause.
 
-Une partie est enregistrée d'un seul bloc dans la table locale `attempts`, après chaque action. Elle contient l'ordre présenté et les réponses, et désigne la version jouée sans la recopier : une version locale est immuable et n'est jamais supprimée. Le modèle PostgreSQL et ses instantanés ne changent pas.
+Une partie est enregistrée d'un seul bloc dans la table locale `attempts`, après chaque action. Elle contient l'ordre présenté et les réponses, et désigne la version jouée sans la recopier : une version locale est immuable et n'est effacée qu'avec ses parties. Le modèle PostgreSQL et ses instantanés ne changent pas.
 
 Le moteur est dans `packages/domain/src/attempt`, les cas d'usage dans `packages/application/src/play-series.ts`.
 
@@ -33,7 +33,7 @@ Le moteur est dans `packages/domain/src/attempt`, les cas d'usage dans `packages
 - Archiver une série masque sa partie en cours ; la restaurer la rend de nouveau accessible.
 - Après une fermeture brutale, le temps écoulé depuis la dernière action n'est pas compté. Une mise en veille pendant une partie ouverte l'est.
 - Chaque action indique la question affichée : une partie avancée dans un autre onglet refuse l'action au lieu de l'appliquer à la mauvaise question.
-- Supprimer définitivement une version imposera de traiter ses parties.
+- Supprimer définitivement une série efface aussi ses parties ([ADR-0021](ADR-0021-suppression-definitive-d-une-serie.md)).
 - À la synchronisation, les instantanés exigés par PostgreSQL seront construits depuis la version jouée.
 
 À spécifier : les réglages avant partie, le rejeu sur la même version, l'XP, les records et la maîtrise.

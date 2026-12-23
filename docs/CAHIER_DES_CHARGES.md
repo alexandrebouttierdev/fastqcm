@@ -48,7 +48,7 @@ Hiérarchie fixe : **Thèmes → Sous-thèmes → Séries de QCM**.
 
 L'utilisateur peut créer, modifier, archiver, restaurer, déplacer et fusionner thèmes et sous-thèmes. Les séries peuvent être créées, modifiées, dupliquées, archivées, restaurées, déplacées et exportées. Actions en masse : sélection, archivage, restauration, déplacement, suppression définitive après confirmation et export multi-séries.
 
-Disponible aujourd'hui : modifier une série, la déplacer, l'exporter, la mettre à la corbeille et la restaurer ([ADR-0020](DECISIONS/ADR-0020-gestion-de-la-bibliotheque-et-sons.md)).
+Disponible aujourd'hui : modifier une série, la déplacer, l'exporter, la mettre à la corbeille et la restaurer ([ADR-0020](DECISIONS/ADR-0020-gestion-de-la-bibliotheque-et-sons.md)), ou la supprimer définitivement depuis la corbeille, avec ses parties ([ADR-0021](DECISIONS/ADR-0021-suppression-definitive-d-une-serie.md)).
 
 La bibliothèque propose une vue liste et une vue cartes, recherche, filtres et tris. Recherche : titre, description, thème, sous-thème, difficulté, types, durée, nombre de questions, dates, progression et maîtrise. Tri : alphabétique, création, modification, difficulté, nombre de questions, dernière utilisation, meilleur score et progression.
 
@@ -212,4 +212,4 @@ Développement par phases techniques et modules fonctionnels verticaux. Le choix
 
 ## 20. Points restant à spécifier
 
-Ne pas inventer : formule XP/niveaux ; noms identiques créés sur deux appareils ; suppression définitive et fusion de thèmes ; sort des XP et des séries déjà présentes lors du transfert vers un compte ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.
+Ne pas inventer : formule XP/niveaux ; noms identiques créés sur deux appareils ; suppression définitive de thèmes et leur fusion ; sort des XP et des séries déjà présentes lors du transfert vers un compte ; algorithme maîtrise/révision ; durées exactes des chronos ; fusion des conflits par entité ; rétention soft delete ; seuils performance ; seuils rollback ; faisabilité rétention backups selon plan Supabase ; mécanisme exact environnements éphémères.

@@ -72,7 +72,7 @@ Déjà un fichier ? Importez-le directement, par exemple
 | --- | --- |
 | **Jeu** | Trois modes, partie enregistrée à chaque action, reprise, animations et sons, que l'on peut couper |
 | **Questions** | Réponse unique, réponses multiples, Vrai/Faux ; jusqu'à 250 questions par série |
-| **Bibliothèque** | Rangement par thème et sous-thème, modification dans une nouvelle version, corbeille avec restauration |
+| **Bibliothèque** | Rangement par thème et sous-thème, modification dans une nouvelle version, corbeille avec restauration ou suppression définitive |
 | **Échange** | Import et export `.json`, détection des doublons, erreurs localisées question par question |
 | **Confort** | Thème clair ou sombre, usage au clavier, animations réduites si l'appareil le demande |
 | **Installation** | Depuis le navigateur, sur téléphone ou ordinateur, sans magasin d'applications |

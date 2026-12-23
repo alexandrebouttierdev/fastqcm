@@ -246,6 +246,27 @@ export function restoreItem(
   return setArchived(dependencies, reference, false);
 }
 
+/**
+ * Efface une série de la corbeille, avec ses versions et ses parties (ADR-0021). Une série restaurée
+ * entre-temps, par exemple dans un autre onglet, est refusée.
+ */
+export function deleteArchivedSeries(
+  { store }: Pick<LibraryDependencies, 'store'>,
+  id: string,
+): Outcome<void> {
+  return store.write(async (writer) => {
+    const series = await writer.getSeries(id);
+    if (series === undefined) {
+      return err(new LibraryError('library/not_found'));
+    }
+    if (series.archivedAt === undefined) {
+      return err(new LibraryError('library/not_archived'));
+    }
+    await writer.deleteSeries(id);
+    return ok(undefined);
+  });
+}
+
 function setArchived(
   { store, now }: LibraryDependencies,
   { kind, id }: LibraryItemReference,

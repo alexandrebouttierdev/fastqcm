@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { getLibrary, restoreItem } from '@fastqcm/application';
 import { LocalDatabase, LocalLibraryStore } from '@fastqcm/data/local';
 import { AppError, err } from '@fastqcm/domain';
 import { SERIES_LIMITS } from '@fastqcm/json-contract';
@@ -240,6 +241,39 @@ describe('managing the library', () => {
     await click(`Restaurer ${title}`);
     expect(await screen.findByRole('button', { name: `Jouer ${title}` })).toBeVisible();
     expect(screen.queryByText(/^Corbeille/)).toBeNull();
+  });
+
+  it('deletes a series forever after a second confirmation', async () => {
+    await importSample();
+    await click(`Supprimer ${title}`);
+    await click('Mettre à la corbeille');
+    await userEvent.click(await screen.findByText('Corbeille (1)'));
+    await click(`Supprimer définitivement ${title}`);
+    expect(screen.getByText(/toutes vos parties sur cette série seront effacées/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Garder dans la corbeille' })).toHaveFocus();
+    await click('Garder dans la corbeille');
+    expect(screen.getByRole('button', { name: `Restaurer ${title}` })).toBeVisible();
+
+    await click(`Supprimer définitivement ${title}`);
+    await click('Supprimer définitivement');
+
+    expect(await screen.findByText(`« ${title} » est supprimée définitivement.`)).toBeVisible();
+    expect(screen.queryByText(/^Corbeille/)).toBeNull();
+  });
+
+  it('keeps a series restored elsewhere', async () => {
+    await importSample();
+    await click(`Supprimer ${title}`);
+    await click('Mettre à la corbeille');
+    await userEvent.click(await screen.findByText('Corbeille (1)'));
+    await click(`Supprimer définitivement ${title}`);
+    const { library } = services;
+    const overview = await getLibrary(library);
+    const id = overview.ok ? (overview.value.archived.series[0]?.id ?? '') : '';
+    await restoreItem(library, { kind: 'series', id });
+    await click('Supprimer définitivement');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Rien n’a été supprimé.');
   });
 
   it('edits a series in a new version', async () => {
