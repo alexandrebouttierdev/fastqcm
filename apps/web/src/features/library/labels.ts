@@ -1,6 +1,11 @@
 import type { ImportMatch } from '@fastqcm/application';
 import type { AttemptMode, Difficulty } from '@fastqcm/domain';
-import type { ContractIssueCode, ContractPath, ContractWarningCode } from '@fastqcm/json-contract';
+import type {
+  ContractIssue,
+  ContractIssueCode,
+  ContractPath,
+  ContractWarningCode,
+} from '@fastqcm/json-contract';
 
 export const difficultyLabels: Readonly<Record<Difficulty, string>> = {
   easy: 'Facile',
@@ -20,6 +25,8 @@ export const matchLabels: Readonly<Record<ImportMatch['kind'], string | undefine
   identity_conflict: 'Une autre version de cette série est déjà dans votre bibliothèque.',
   potential_duplicate: 'Une série au contenu identique est déjà dans votre bibliothèque.',
 };
+
+const CORRECTED_ISSUES = 50;
 
 export const warningLabels: Readonly<Record<ContractWarningCode, string>> = {
   ineffective_penalty: 'pénalité sans effet pour ce type de question',
@@ -57,13 +64,39 @@ const errorLabels: Readonly<Record<string, string>> = {
   'library/invalid_name': 'Le thème et le sous-thème doivent contenir de 1 à 100 caractères.',
   'library/archived_destination': 'Ce thème ou ce sous-thème est archivé.',
   'library/outdated_import_preview':
-    'La bibliothèque a changé depuis l’aperçu. Choisissez de nouveau le fichier.',
+    'La bibliothèque a changé depuis l’aperçu. Recommencez l’import.',
   'library/not_found': 'Cette série n’existe plus.',
   'library_store/quota_exceeded': 'Le stockage du navigateur est plein. Rien n’a été enregistré.',
 };
 
 export function describeError(code: string): string {
   return errorLabels[code] ?? 'Une erreur est survenue. Rien n’a été enregistré.';
+}
+
+/** Une réponse collée n'est pas un fichier : ses erreurs de lecture appellent d'autres gestes. */
+const replyErrorLabels: Readonly<Record<string, string>> = {
+  'series_file/too_large': 'La réponse dépasse 10 Mo.',
+  'series_file/invalid_json':
+    'Le JSON est absent, incomplet ou mal écrit. Copiez tout le bloc de code. S’il est coupé, demandez moins de questions.',
+  'series_file/missing_version': 'Cette réponse ne suit pas le format FastQcm.',
+};
+
+export function describeReplyError(code: string): string {
+  return replyErrorLabels[code] ?? describeError(code);
+}
+
+/** Message à renvoyer à l'IA pour qu'elle corrige elle-même son QCM. */
+export function describeCorrection(issues: readonly ContractIssue[]): string {
+  const lines = issues
+    .slice(0, CORRECTED_ISSUES)
+    .map(({ code, path }) => `- ${path.join('.') || 'document'} : ${issueLabels[code]}`);
+  const hidden = issues.length - lines.length;
+  return [
+    'FastQcm refuse ce QCM. Corrige les erreurs ci-dessous sans changer le reste, puis renvoie le JSON complet dans un seul bloc de code. Dans les chemins, les listes commencent à 0.',
+    '',
+    ...lines,
+    ...(hidden > 0 ? [`- et ${String(hidden)} autres erreurs du même genre`] : []),
+  ].join('\n');
 }
 
 const listLabels: Readonly<Record<string, string>> = {

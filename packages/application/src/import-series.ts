@@ -87,6 +87,18 @@ export async function previewImport(
     : found;
 }
 
+/**
+ * Lit la réponse collée d'une IA. Le texte qui entoure le JSON est ignoré ; le JSON lui-même n'est
+ * jamais corrigé (ADR-0018).
+ */
+export function previewReply(dependencies: Pick<LibraryDependencies, 'store'>, reply: string) {
+  const json = reply.slice(Math.max(reply.indexOf('{'), 0), reply.lastIndexOf('}') + 1);
+  return previewImport(dependencies, {
+    name: 'reply.json',
+    bytes: new TextEncoder().encode(json),
+  });
+}
+
 /** Enregistre un import confirmé par l'utilisateur, ce qui rend la série jouable (ADR-0014). */
 export async function confirmImport(
   { store, generateId, now }: LibraryDependencies,

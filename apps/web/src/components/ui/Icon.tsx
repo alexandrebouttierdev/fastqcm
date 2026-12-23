@@ -8,6 +8,8 @@ const paths = {
   import: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
   export: 'M12 15V4M7.5 8.5L12 4l4.5 4.5M5 20h14',
   play: 'M8.5 6v12l9.5-6z',
+  duplicate: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  spark: 'M12 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
   copy: 'M7 7h.01M17 7h.01M7 17h.01M17 17h.01',
 } as const;
 

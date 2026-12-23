@@ -2,6 +2,7 @@ export { exportSeries } from './export-series.ts';
 export {
   confirmImport,
   previewImport,
+  previewReply,
   type ImportAction,
   type ImportDecision,
   type ImportMatch,
@@ -59,3 +60,4 @@ export type {
   PresentedQuestion,
   SequentialAttempt,
 } from './attempt-view.ts';
+export { buildSeriesRequest, type SeriesRequest } from './series-request.ts';

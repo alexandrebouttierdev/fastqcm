@@ -78,6 +78,8 @@ Limites : fichier 10 Mo ; 250 questions par série ; 2 à 8 réponses ; question
 
 Les anciens formats pris en charge sont migrés avec rapport et tests. L'export d'une série contient les données nécessaires pour la reconstruire, sans données personnelles de compte ni historique.
 
+« Importer » propose deux chemins : choisir un fichier `.json`, ou créer un QCM avec une IA externe en trois étapes guidées : décrire, envoyer la demande copiée, rapporter la réponse ([ADR-0018](DECISIONS/ADR-0018-import-guide-et-demande-ia.md)).
+
 Le générateur IA est accessible depuis bibliothèque, Builder et espace dédié. Mode rapide : titre, thème, difficulté, nombre de questions, chronomètre. Mode avancé : paramètres du Builder. Aucune API IA.
 
 Le fichier regles_prompt.md est la référence officielle versionnée dans GitHub, distribué et mis en cache offline. URL initiale : https://alexandrebouttierdev.github.io/fastqcm/regles_prompt.md. Pas d'éditeur de règles dans l'application.

@@ -44,7 +44,15 @@ function toFile(content: unknown, name = 'serie.json') {
   return new File([JSON.stringify(content)], name, { type: 'application/json' });
 }
 
+async function openImport() {
+  // Après une erreur, l'écran de choix reste affiché.
+  if (screen.queryByRole('heading', { name: 'Ajouter une série' }) === null) {
+    await userEvent.click(screen.getByRole('button', { name: 'Importer' }));
+  }
+}
+
 async function choose(file: File) {
+  await openImport();
   await userEvent.upload(screen.getByLabelText('Importer une série (fichier .json)'), file, {
     applyAccept: false,
   });
@@ -73,6 +81,9 @@ describe('LibraryPanel', () => {
       '3 questions · Moyen',
     );
     expect(await database.series.count()).toBe(0);
+    await userEvent.click(screen.getByText('Relire les questions et leurs réponses'));
+    expect(screen.getByText('Rome')).toHaveTextContent('Rome (bonne réponse)');
+    expect(screen.getByText('Milan')).not.toHaveTextContent('bonne réponse');
     await save('Ajouter');
 
     expect(screen.queryByRole('form')).toBeNull();
@@ -101,6 +112,7 @@ describe('LibraryPanel', () => {
     expect(within(exact).queryByRole('button', { name: 'Remplacer sur place' })).toBeNull();
     await userEvent.click(within(exact).getByRole('button', { name: 'Ignorer' }));
     expect(screen.queryByRole('form')).toBeNull();
+    expect(screen.getByRole('listitem')).toBeVisible();
 
     await choose(toFile(withTitle('Titre corrigé')));
     await userEvent.click(await screen.findByRole('button', { name: 'Remplacer sur place' }));
@@ -190,5 +202,95 @@ describe('LibraryPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue');
     expect(services.onError).toHaveBeenCalledWith(failure);
     expect(screen.getByLabelText('Importer une série (fichier .json)')).toBeEnabled();
+  });
+});
+
+describe('creating a series with an AI', () => {
+  async function openGuide() {
+    // Installe un presse-papiers, que jsdom ne fournit pas.
+    userEvent.setup();
+    render(<LibraryPanel services={services} onPlay={onPlay} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter ma première série' }));
+    expect(screen.getByRole('heading', { name: 'Ajouter une série' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: /^Créer avec une IA/ }));
+    expect(screen.getByRole('heading', { name: 'Créer un QCM avec une IA' })).toHaveFocus();
+  }
+  const paste = async (reply: string) => {
+    const field = screen.getByRole('textbox', { name: /^Réponse de l’IA/ });
+    await userEvent.clear(field);
+    await userEvent.click(field);
+    await userEvent.paste(reply);
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le QCM' }));
+  };
+
+  it('copies the request, then imports the reply', async () => {
+    await openGuide();
+    const copy = screen.getByRole('button', { name: 'Copier la demande' });
+    await userEvent.click(copy);
+    expect(screen.queryByText(/^Copié/)).toBeNull();
+
+    await userEvent.type(screen.getByRole('textbox', { name: /^Sujet et niveau/ }), 'Les volcans');
+    const count = screen.getByRole('spinbutton', { name: 'Questions' });
+    await userEvent.clear(count);
+    await userEvent.type(count, '25');
+    expect(screen.getByText(/risque de couper sa réponse/)).toBeVisible();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Difficulté' }), 'Facile');
+    await userEvent.click(screen.getByText('Titre et chronomètre'));
+    await userEvent.type(screen.getByRole('textbox', { name: /^Titre/ }), 'Volcans');
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: /^Chronomètre/ }),
+      'Par question',
+    );
+    const seconds = screen.getByRole('spinbutton', { name: 'Durée en secondes' });
+    await userEvent.clear(seconds);
+    await userEvent.type(seconds, '45');
+    await userEvent.click(copy);
+
+    expect(await screen.findByText(/^Copié/)).toBeVisible();
+    const request = await navigator.clipboard.readText();
+    expect(request).toContain('- Sujet et consignes : Les volcans\n- Titre : Volcans\n');
+    expect(request).toContain('- Nombre de questions : 25\n- Difficulté : facile');
+    expect(request).toContain('{"mode":"per_question","seconds":45}');
+    expect(request).toContain('# Règles de génération de QCM pour FastQcm');
+
+    // Changer la demande périme le texte copié.
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Chronomètre/ }), 'Aucun');
+    expect(screen.queryByText(/^Copié/)).toBeNull();
+
+    await paste(`Voici :\n\`\`\`json\n${JSON.stringify(sampleSeries)}\n\`\`\``);
+    expect(await screen.findByRole('form', { name: title })).toBeVisible();
+    await save('Ajouter');
+    expect(screen.getByRole('button', { name: `Jouer ${title}` })).toBeVisible();
+  });
+
+  it('shows the request when the browser refuses to copy', async () => {
+    await openGuide();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    await userEvent.type(screen.getByRole('textbox', { name: /^Sujet et niveau/ }), 'Les volcans');
+    await userEvent.click(screen.getByRole('button', { name: 'Copier la demande' }));
+
+    expect(await screen.findByText(/^La copie automatique a échoué/)).toBeVisible();
+    const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Texte à copier' });
+    expect(text.value).toContain('Les volcans');
+    await userEvent.click(text);
+    expect(text.selectionEnd).toBe(text.value.length);
+  });
+
+  it('prepares a correction message from the errors', async () => {
+    await openGuide();
+    await paste('{"schema_version": 1');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Copiez tout le bloc de code');
+    expect(screen.queryByRole('button', { name: 'Copier les erreurs pour l’IA' })).toBeNull();
+
+    await paste(JSON.stringify({ ...sampleSeries, series_id: 'x' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Copier les erreurs pour l’IA' }),
+    );
+    expect(await navigator.clipboard.readText()).toContain('- series_id : format incorrect');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retour au choix de l’import' }));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await userEvent.click(screen.getByRole('button', { name: 'Retour à la bibliothèque' }));
+    expect(screen.getByText('Aucune série pour le moment.')).toBeVisible();
   });
 });

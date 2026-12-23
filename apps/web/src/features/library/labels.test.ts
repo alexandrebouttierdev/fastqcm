@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeError, describePath, toFileName } from './labels';
+import {
+  describeCorrection,
+  describeError,
+  describePath,
+  describeReplyError,
+  toFileName,
+} from './labels';
 
 describe('describePath', () => {
   it.each([
@@ -25,4 +31,28 @@ describe('toFileName', () => {
 
 it('has a message for an unknown error', () => {
   expect(describeError('unknown')).toContain('Une erreur est survenue');
+});
+
+it('explains reading errors of a reply without mentioning a file', () => {
+  for (const code of ['too_large', 'invalid_json', 'missing_version']) {
+    expect(describeReplyError(`series_file/${code}`)).not.toMatch(/fichier/i);
+  }
+  expect(describeReplyError('library/not_found')).toBe(describeError('library/not_found'));
+});
+
+describe('describeCorrection', () => {
+  it('locates each error with the path known by the AI', () => {
+    const text = describeCorrection([
+      { code: 'blank_text', path: ['series', 'questions', 2, 'text'] },
+      { code: 'invalid_type', path: [] },
+    ]);
+
+    expect(text).toContain('\n- series.questions.2.text : texte vide\n- document : type de valeur');
+  });
+
+  it('limits a long list', () => {
+    const issues = Array.from({ length: 53 }, () => ({ code: 'blank_text', path: ['x'] }) as const);
+
+    expect(describeCorrection(issues)).toMatch(/- x : texte vide\n- et 3 autres erreurs/);
+  });
 });

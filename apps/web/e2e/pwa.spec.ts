@@ -2,9 +2,15 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const seriesFile = `${import.meta.dirname}/../../../packages/json-contract/fixtures/v1/valid/complete.json`;
+const rulesFile = `${import.meta.dirname}/../../../docs/regles_prompt.md`;
 
-async function importSeries(page: Page) {
-  await page.getByLabel('Importer une série (fichier .json)').setInputFiles(seriesFile);
+async function importSeries(page: Page, content = readFileSync(seriesFile, 'utf8')) {
+  await page.getByRole('button', { name: 'Importer' }).click();
+  await page.getByLabel('Importer une série (fichier .json)').setInputFiles({
+    name: 'serie.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(content),
+  });
   await page.getByLabel('Thème', { exact: true }).fill('Culture');
   await page.getByLabel('Sous-thème').fill('Divers');
   await page.getByRole('button', { name: 'Ajouter' }).click();
@@ -172,4 +178,97 @@ test('fits the smallest supported screen', async ({ page }) => {
   await expectNoOverflow();
   await page.getByRole('button', { name: /^Ma copie/ }).click();
   await expectNoOverflow();
+});
+
+test('keeps the actions visible without scrolling in every mode', async ({ page }) => {
+  // Petit téléphone et textes longs : le contenu dépasse largement l'écran.
+  await page.setViewportSize({ width: 360, height: 560 });
+  await page.goto('./');
+  const long = JSON.parse(readFileSync(seriesFile, 'utf8')) as {
+    series: { questions: { text: string; explanation?: string; answers: { text: string }[] }[] };
+  };
+  for (const question of long.series.questions.slice(0, 2)) {
+    question.text += ' Texte ajouté pour allonger la question.'.repeat(6);
+    question.explanation = 'Une explication détaillée. '.repeat(40);
+    for (const answer of question.answers) answer.text += ' avec une réponse longue'.repeat(5);
+  }
+  await importSeries(page, JSON.stringify(long));
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const expectVisible = async (name: string | RegExp) => {
+    await expect(button(name)).toBeInViewport({ ratio: 1 });
+  };
+  const leave = async () => {
+    await button('Quitter la partie').click();
+    await button('Abandonner la partie').click();
+    await button('Confirmer l’abandon').click();
+  };
+
+  for (const mode of [/^Classique/, /^Entraînement/]) {
+    await button('Jouer Révisions générales').click();
+    await button(mode).click();
+    await expectVisible('Passer sans répondre');
+    await button(/^Turin/).click();
+    await expectVisible('Suivante');
+    if (mode.source.includes('Entr')) {
+      await expect(page.getByRole('heading', { name: 'Pas cette fois' })).toBeInViewport();
+    }
+    await button('Suivante').click();
+    // La question suivante s'affiche depuis le haut.
+    await expect(page.getByRole('heading', { name: /gaz/ })).toBeInViewport();
+    await expectVisible('Quitter la partie');
+    await button(/^Azote/).click();
+    await expectVisible('Valider');
+    await leave();
+  }
+
+  await button('Jouer Révisions générales').click();
+  await button(/^Examen/).click();
+  await expectVisible('Question suivante');
+  await button('Question suivante').click();
+  await expect(page.getByRole('heading', { name: /gaz/ })).toBeInViewport();
+  await expectVisible('Question suivante');
+  await button(/^Ma copie/).click();
+  await expectVisible('Rendre ma copie');
+});
+
+test('creates a series with an external AI, offline except for the AI', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Importer' }).click();
+  await page.getByRole('button', { name: /^Créer avec une IA/ }).click();
+  await page.getByLabel('Sujet et niveau').fill('Le système solaire');
+  await page.getByRole('button', { name: 'Copier la demande' }).click();
+  await expect(page.getByText(/^Copié/)).toBeVisible();
+
+  // Joue le rôle de l'IA : le modèle des règles, avec l'identité donnée par la demande.
+  const request = await page.evaluate(() => navigator.clipboard.readText());
+  const seriesId = /"series_id": "([^"]+)"/.exec(request)?.[1] ?? '';
+  const model = /```json\n(.*?)\n```/s.exec(request)?.[1] ?? '';
+  const modelId = /"series_id": "([^"]+)"/.exec(model)?.[1] ?? '';
+  expect(seriesId).not.toBe(modelId);
+  const reply = model
+    .replaceAll(modelId, seriesId)
+    .replaceAll(modelId.slice(0, 8), seriesId.slice(0, 8));
+  await page.getByLabel('Réponse de l’IA').fill(`Voici :\n\`\`\`json\n${reply}\n\`\`\``);
+  await page.getByRole('button', { name: 'Vérifier le QCM' }).click();
+  await page.getByLabel('Thème', { exact: true }).fill('Sciences');
+  await page.getByLabel('Sous-thème').fill('Astronomie');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  await page.getByRole('button', { name: 'Jouer Le système solaire' }).click();
+  await page.getByRole('button', { name: /^Entraînement/ }).click();
+  await page.getByRole('button', { name: 'Jupiter' }).click();
+  await expect(page.getByRole('heading', { name: 'Bien joué !' })).toBeVisible();
+});
+
+test('publishes the official rules for external AIs', async ({ page }) => {
+  const response = await page.request.get('./regles_prompt.md');
+
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toBe(readFileSync(rulesFile, 'utf8'));
 });

@@ -8,9 +8,9 @@ Application publiée : https://alexandrebouttierdev.github.io/fastqcm/
 
 ## État du projet
 
-Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. On peut importer, exporter et jouer des séries dans les modes classique, examen et entraînement. Les modes chronométré et survie, le Builder et l'historique ne sont pas encore développés. Les comptes sont prévus pour la version 2.
+Le socle technique est en place : workspace pnpm, React, TypeScript strict, PWA installable et utilisable hors ligne, contrôles qualité et CI. On peut importer, exporter et jouer des séries dans les modes classique, examen et entraînement. Un guide aide à créer un QCM avec l'IA de son choix. Les modes chronométré et survie, le Builder et l'historique ne sont pas encore développés. Les comptes sont prévus pour la version 2.
 
-Pour l'essayer, importer par exemple [complete.json](packages/json-contract/fixtures/v1/valid/complete.json).
+Pour l'essayer, choisir « Importer », puis créer un QCM avec une IA ou ouvrir par exemple [complete.json](packages/json-contract/fixtures/v1/valid/complete.json).
 
 ## Démarrage
 

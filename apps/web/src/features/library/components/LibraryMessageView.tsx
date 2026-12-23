@@ -1,10 +1,14 @@
+import { Button } from '@/components/ui/Button';
+import { CopiedText } from '@/components/ui/CopiedText';
+import { useCopy } from '@/hooks/useCopy';
 import type { LibraryMessage } from '../hooks/useLibrary';
-import { describePath, issueLabels } from '../labels';
+import { describeCorrection, describePath, issueLabels } from '../labels';
 
 const DISPLAYED_ISSUES = 20;
 
 export function LibraryMessageView({ message }: { readonly message: LibraryMessage | undefined }) {
   const issues = message?.issues ?? [];
+  const text = describeCorrection(issues);
 
   return (
     <div
@@ -25,6 +29,19 @@ export function LibraryMessageView({ message }: { readonly message: LibraryMessa
           )}
         </ul>
       )}
+      {issues.length > 0 && <CorrectionRequest key={text} text={text} />}
+    </div>
+  );
+}
+
+/** Une série écrite par une IA se corrige en lui renvoyant la liste des erreurs. */
+function CorrectionRequest({ text }: { readonly text: string }) {
+  const { result, copy } = useCopy();
+  return (
+    <div className="mt-3 flex flex-col items-start gap-3">
+      <p>Une IA a écrit ce QCM ? Renvoyez-lui ces erreurs, puis rapportez sa nouvelle réponse.</p>
+      <Button onClick={() => void copy(text)}>Copier les erreurs pour l’IA</Button>
+      {result !== undefined && <CopiedText {...result} />}
     </div>
   );
 }

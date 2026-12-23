@@ -155,6 +155,8 @@ L'import suit cet ordre :
 9. Afficher une prévisualisation et un rapport.
 10. Enregistrer uniquement après confirmation explicite.
 
+Une réponse d'IA peut être collée au lieu de choisir un fichier. Le texte placé avant la première accolade et après la dernière est alors ignoré, puis l'import suit les étapes 2 à 10 ([ADR-0018](DECISIONS/ADR-0018-import-guide-et-demande-ia.md)).
+
 Aucune correction automatique. Une erreur bloquante empêche l'import. Les avertissements n'altèrent pas les données. Ils signalent une pénalité sans effet, sur une question à réponse unique ou Vrai/Faux, et une catégorie inutilisée.
 
 Limite connue : si une clé est répétée dans un même objet JSON, seule sa dernière valeur est lue, sans signalement.
@@ -179,7 +181,7 @@ Importer comme copie crée de nouveaux UUID pour la série, les questions, les r
 - Aucune perte de données silencieuse ; migration impossible = import bloqué.
 - Les anciennes versions supportées sont migrées automatiquement, avec rapport consultable avant confirmation.
 
-Le format officiel, les schémas et les fixtures sont versionnés dans GitHub. Le générateur de prompts s'appuie sur `regles_prompt.md`, qui doit produire des documents conformes à ce contrat.
+Le format officiel, les schémas et les fixtures sont versionnés dans GitHub. Le générateur de prompts s'appuie sur `regles_prompt.md`, qui doit produire des documents conformes à ce contrat. Des tests vérifient son modèle et ses limites (`packages/json-contract/src/prompt-rules.test.ts`).
 
 ## 9. Export
 

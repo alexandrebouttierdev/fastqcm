@@ -1,7 +1,9 @@
 import type { ImportPreview, ThemeBranch } from '@fastqcm/application';
 import { useState, type SyntheticEvent } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Field } from '@/components/ui/Field';
 import type { ImportChoice } from '../hooks/useLibrary';
+import { QuestionReview } from './QuestionReview';
 import { describePath, difficultyLabels, matchLabels, warningLabels } from '../labels';
 
 export interface ImportReviewProps {
@@ -54,18 +56,23 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
         </ul>
       )}
 
-      <NameField
-        label="Thème"
-        value={themeName}
-        onChange={setThemeName}
-        suggestions={themes.map(({ theme }) => theme.name)}
-      />
-      <NameField
-        label="Sous-thème"
-        value={subthemeName}
-        onChange={setSubthemeName}
-        suggestions={subthemes.map(({ subtheme }) => subtheme.name)}
-      />
+      <QuestionReview questions={questions} />
+
+      <div className="mt-4 flex flex-col gap-3">
+        <p>Où la ranger ? Choisissez un nom existant ou écrivez-en un nouveau.</p>
+        <NameField
+          label="Thème"
+          value={themeName}
+          onChange={setThemeName}
+          suggestions={themes.map(({ theme }) => theme.name)}
+        />
+        <NameField
+          label="Sous-thème"
+          value={subthemeName}
+          onChange={setSubthemeName}
+          suggestions={subthemes.map(({ subtheme }) => subtheme.name)}
+        />
+      </div>
 
       <div className="mt-5 flex flex-wrap gap-4">
         <Button type="submit" tone="cobalt" disabled={isBusy}>
@@ -100,8 +107,7 @@ interface NameFieldProps {
 function NameField({ label, value, suggestions, onChange }: NameFieldProps) {
   const listId = `import-${label}`;
   return (
-    <label className="mt-3 block font-bold">
-      {label}
+    <Field label={label}>
       <input
         required
         value={value}
@@ -109,13 +115,13 @@ function NameField({ label, value, suggestions, onChange }: NameFieldProps) {
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="mt-1 block min-h-13 w-full rounded-2xl border-2 border-muted bg-page px-4 font-normal"
+        className="field"
       />
       <datalist id={listId}>
         {suggestions.map((name) => (
           <option key={name} value={name} />
         ))}
       </datalist>
-    </label>
+    </Field>
   );
 }

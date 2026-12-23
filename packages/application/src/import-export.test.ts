@@ -8,6 +8,7 @@ import {
   exportSeries,
   getLibrary,
   previewImport,
+  previewReply,
   type ImportDecision,
   type LibraryDependencies,
 } from './index.ts';
@@ -52,6 +53,35 @@ const readExport = async (seriesId: string) => {
 const edited = (title: string): SeriesDocumentV1 => ({
   ...sampleSeries,
   series: { ...sampleSeries.series, title },
+});
+
+describe('a pasted AI reply', () => {
+  const json = JSON.stringify(sampleSeries);
+
+  it.each([
+    ['the JSON alone', json],
+    [
+      'a code block and comments',
+      `Voici votre QCM :\n\n\`\`\`json\n${json}\n\`\`\`\nBonne révision !`,
+    ],
+  ])('is read from %s', async (_, reply) => {
+    expect(await expectOk(previewReply(dependencies, reply))).toMatchObject({
+      document: sampleSeries,
+      actions: ['add'],
+    });
+  });
+
+  it.each([
+    ['is empty', ''],
+    ['has no JSON', 'Je ne peux pas répondre à cette demande.'],
+    ['is cut', json.slice(0, -40)],
+    ['closes before it opens', '} {'],
+  ])('is refused when it %s', async (_, reply) => {
+    expect(await previewReply(dependencies, reply)).toMatchObject({
+      ok: false,
+      error: { code: 'series_file/invalid_json' },
+    });
+  });
 });
 
 describe('a new series', () => {

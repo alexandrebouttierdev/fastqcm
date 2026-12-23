@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
@@ -21,6 +22,17 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': `${import.meta.dirname}/src` } },
     plugins: [
       react(),
+      {
+        // Règles officielles, publiées à l'adresse prévue par le cahier des charges (§ 5).
+        name: 'prompt-rules',
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            fileName: 'regles_prompt.md',
+            source: readFileSync(`${import.meta.dirname}/../../docs/regles_prompt.md`),
+          });
+        },
+      },
       tailwindcss(),
       VitePWA({
         registerType: 'prompt',
@@ -44,7 +56,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,md}'],
           cleanupOutdatedCaches: true,
         },
       }),

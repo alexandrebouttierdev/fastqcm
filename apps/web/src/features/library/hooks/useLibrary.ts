@@ -1,13 +1,16 @@
 import {
+  buildSeriesRequest,
   confirmImport,
   ensureSubtheme,
   exportSeries,
   getLibrary,
   previewImport,
+  previewReply,
   type ImportDecision,
   type ImportPreview,
   type LibraryDependencies,
   type LibraryOverview,
+  type SeriesRequest,
   type SeriesSummary,
   type UnfinishedAttempt,
 } from '@fastqcm/application';
@@ -15,7 +18,8 @@ import type { AppError, Result } from '@fastqcm/domain';
 import { SERIES_LIMITS, SeriesFileError, type ContractIssue } from '@fastqcm/json-contract';
 import { useCallback, useEffect, useState } from 'react';
 import { downloadFile } from '@/lib/download-file';
-import { describeError, toFileName } from '../labels';
+import { promptRules } from '@/lib/prompt-rules';
+import { describeError, describeReplyError, toFileName } from '../labels';
 
 export interface LibraryServices {
   readonly library: LibraryDependencies;
@@ -30,6 +34,9 @@ export interface LibraryMessage {
   readonly issues: readonly ContractIssue[];
 }
 
+/** Écran d'import affiché avant l'aperçu. */
+export type ImportStep = 'choice' | 'ai';
+
 export type ImportChoice =
   | { readonly action: 'replace' }
   | {
@@ -40,18 +47,19 @@ export type ImportChoice =
 
 export function useLibrary({ library, requestPersistentStorage, onError }: LibraryServices) {
   const [overview, setOverview] = useState<LibraryOverview>();
+  const [importStep, setImportStep] = useState<ImportStep>();
   const [preview, setPreview] = useState<ImportPreview>();
   const [message, setMessage] = useState<LibraryMessage>();
   const [isBusy, setIsBusy] = useState(false);
 
   const showError = useCallback(
-    (error: AppError) => {
+    (error: AppError, describe = describeError) => {
       // Un refus attendu s'affiche ; une panne du stockage est aussi journalisée.
       if (error.code.startsWith('library_store/')) {
         onError(error);
       }
       const issues = error instanceof SeriesFileError ? error.issues : [];
-      setMessage({ kind: 'error', text: describeError(error.code), issues });
+      setMessage({ kind: 'error', text: describe(error.code), issues });
     },
     [onError],
   );
@@ -93,21 +101,30 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
     }
   };
 
+  const showPreview = (result: Result<ImportPreview, AppError>, describe = describeError) => {
+    if (result.ok) {
+      setPreview(result.value);
+      // L'aperçu confirmé ou ignoré ramène à la bibliothèque.
+      setImportStep(undefined);
+    } else {
+      showError(result.error, describe);
+    }
+  };
+
   const selectFile = (file: File) =>
     run(async () => {
-      setPreview(undefined);
       // Contrôlé avant la lecture, pour ne pas charger un fichier énorme en mémoire.
       if (file.size > SERIES_LIMITS.fileBytes) {
         showError(new SeriesFileError('series_file/too_large'));
         return;
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const result = await previewImport(library, { name: file.name, bytes });
-      if (result.ok) {
-        setPreview(result.value);
-      } else {
-        showError(result.error);
-      }
+      showPreview(await previewImport(library, { name: file.name, bytes }));
+    });
+
+  const submitReply = (reply: string) =>
+    run(async () => {
+      showPreview(await previewReply(library, reply), describeReplyError);
     });
 
   const confirm = (choice: ImportChoice) =>
@@ -143,13 +160,21 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
   return {
     overview,
     lastPlayed: overview === undefined ? undefined : findLastPlayed(overview),
+    importStep,
     preview,
     message,
     isBusy,
+    showImportStep: (step: ImportStep | undefined) => {
+      setMessage(undefined);
+      setImportStep(step);
+    },
+    buildRequest: (request: SeriesRequest) => buildSeriesRequest(library, request, promptRules),
     selectFile,
+    submitReply,
     confirm,
     exportToFile,
     ignore: () => {
+      setMessage(undefined);
       setPreview(undefined);
     },
   };

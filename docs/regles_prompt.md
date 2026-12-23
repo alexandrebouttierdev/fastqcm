@@ -1,76 +1,160 @@
-# Règles officielles de génération de QCM pour FastQcm
+# Règles de génération de QCM pour FastQcm
 
-> Le JSON Schema officiel versionné fait foi. En cas de contradiction, le schéma et ses validateurs priment.
+Ces règles sont à transmettre en entier à une IA, après une demande qui précise au moins le sujet, la difficulté et le nombre de questions. FastQcm prépare ce message complet depuis « Importer ». Format décrit : version 1.
 
-## 1. Rôle
+Tu rédiges un QCM que l'application FastQcm importera sans correction. Une seule erreur de format bloque l'import : suis exactement le modèle et les règles ci-dessous.
 
-Générer un questionnaire compatible avec FastQcm et retourner un JSON strict, importable par l'application. Ne jamais inventer une propriété, un type ou un paramètre absent du schéma transmis.
+## 1. Réponse attendue
 
-## 2. Consignes générales
+- Réponds par **un seul bloc de code JSON**, sans aucun texte avant ni après.
+- Le JSON est strict et complet : guillemets droits `"`, aucun commentaire, aucune virgule finale, aucun `...`.
+- N'ajoute, ne renomme et ne traduis aucune propriété.
+- Si le QCM demandé ne tient pas dans une seule réponse, réduis le nombre de questions et termine le JSON. Un JSON coupé est inutilisable.
+- Si la demande est impossible à satisfaire, explique pourquoi en une phrase, sans JSON.
 
-- Produire le contenu en français.
-- Respecter le sujet, le niveau et le nombre demandé.
-- Rédiger des questions précises, autonomes et non ambiguës.
-- Éviter les doublons.
-- Ne pas inventer de faits.
-- Vérifier les bonnes réponses.
-- Ajouter des explications pédagogiques si demandé.
-- Texte brut dans les champs JSON : pas de Markdown ni HTML.
-- Respecter les limites et propriétés obligatoires.
-- Si seul le JSON est demandé, ne rien ajouter avant ou après.
+## 2. Modèle complet
 
-## 3. Types autorisés
+Ce modèle montre les trois types de questions. Reprends sa structure, pas son contenu.
 
-- Réponse unique.
-- Réponses multiples.
-- Vrai/Faux.
+```json
+{
+  "schema_version": 1,
+  "series_id": "7c1e5a90-3b7d-4f26-9a41-5d2f8e60b9c3",
+  "exported_at": "2026-12-23T09:00:00.000Z",
+  "series": {
+    "title": "Le système solaire",
+    "description": "Les planètes et leurs mouvements.",
+    "difficulty": "easy",
+    "settings": {
+      "question_order": "fixed",
+      "answer_order": "shuffled",
+      "timer": { "mode": "none" },
+      "show_explanations": true,
+      "pass_threshold": 50,
+      "category_selection_mode": "free"
+    },
+    "categories": [{ "id": "7c1e5a90-0000-4000-8000-000000000001", "name": "Planètes" }],
+    "questions": [
+      {
+        "id": "7c1e5a90-0001-4000-8000-000000000000",
+        "type": "single_choice",
+        "text": "Quelle est la plus grande planète du système solaire ?",
+        "answers": [
+          { "id": "7c1e5a90-0001-4000-8000-000000000001", "text": "Saturne", "is_correct": false },
+          { "id": "7c1e5a90-0001-4000-8000-000000000002", "text": "Jupiter", "is_correct": true },
+          { "id": "7c1e5a90-0001-4000-8000-000000000003", "text": "Neptune", "is_correct": false }
+        ],
+        "explanation": "Le diamètre de Jupiter est environ onze fois celui de la Terre.",
+        "category_ids": ["7c1e5a90-0000-4000-8000-000000000001"],
+        "is_difficult": false,
+        "scoring": { "points": 1, "penalty_per_wrong_selection": 0 }
+      },
+      {
+        "id": "7c1e5a90-0002-4000-8000-000000000000",
+        "type": "multiple_choice",
+        "text": "Quelles planètes sont rocheuses ?",
+        "answers": [
+          { "id": "7c1e5a90-0002-4000-8000-000000000001", "text": "Mars", "is_correct": true },
+          { "id": "7c1e5a90-0002-4000-8000-000000000002", "text": "Uranus", "is_correct": false },
+          { "id": "7c1e5a90-0002-4000-8000-000000000003", "text": "Vénus", "is_correct": true },
+          { "id": "7c1e5a90-0002-4000-8000-000000000004", "text": "Saturne", "is_correct": false }
+        ],
+        "explanation": "Mercure, Vénus, la Terre et Mars sont rocheuses. Les quatre autres sont géantes.",
+        "category_ids": ["7c1e5a90-0000-4000-8000-000000000001"],
+        "is_difficult": false,
+        "scoring": { "points": 1, "penalty_per_wrong_selection": 0 }
+      },
+      {
+        "id": "7c1e5a90-0003-4000-8000-000000000000",
+        "type": "true_false",
+        "text": "La Terre tourne autour du Soleil en un mois environ.",
+        "answers": [
+          { "id": "7c1e5a90-0003-4000-8000-000000000001", "text": "Vrai", "is_correct": false },
+          { "id": "7c1e5a90-0003-4000-8000-000000000002", "text": "Faux", "is_correct": true }
+        ],
+        "explanation": "Elle en fait le tour en un an environ. Un mois correspond à peu près au tour de la Lune autour de la Terre.",
+        "category_ids": [],
+        "is_difficult": false,
+        "scoring": { "points": 1, "penalty_per_wrong_selection": 0 }
+      }
+    ]
+  }
+}
+```
 
-Les valeurs techniques exactes doivent être reprises du schéma officiel. Ne pas traduire ou renommer les clés.
+## 3. Propriétés
 
-## 4. Qualité pédagogique
+Toutes les propriétés sont obligatoires, sauf celles marquées « facultatif », qu'il faut omettre plutôt que laisser à `null`.
 
-Pour chaque question :
-- vérifier qu'une seule interprétation raisonnable est possible ;
-- fournir le nombre de réponses autorisé ;
-- éviter les distracteurs absurdes ;
-- rendre les distracteurs plausibles mais faux ;
-- vérifier que les bonnes réponses répondent précisément ;
-- adapter le vocabulaire au niveau demandé.
+| Propriété                             | Valeur autorisée                                                                     | Si la demande ne dit rien      |
+| ------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
+| `schema_version`                      | `1`                                                                                  | `1`                            |
+| `series_id`                           | UUID propre à ce QCM                                                                 | Voir § 4                       |
+| `exported_at`                         | Date et heure UTC, terminée par `Z`                                                  | Date du jour                   |
+| `title`                               | 1 à 120 caractères                                                                   | Titre court tiré du sujet      |
+| `description`                         | Facultatif, 2 000 caractères au maximum                                              | Une phrase                     |
+| `difficulty`                          | `"easy"`, `"medium"` ou `"hard"`                                                     | `"medium"`                     |
+| `question_order`                      | `"fixed"` ou `"shuffled"`                                                            | `"fixed"`                      |
+| `answer_order`                        | `"fixed"` ou `"shuffled"`                                                            | `"shuffled"`                   |
+| `timer`                               | `{ "mode": "none" }`, ou `"per_question"` ou `"whole_series"` avec `seconds`         | `{ "mode": "none" }`           |
+| `timer.seconds`                       | Entier de 1 à 86 400 ; absent si le mode est `"none"`                                | Absent                         |
+| `show_explanations`                   | `true` ou `false`                                                                    | `true`                         |
+| `pass_threshold`                      | Pourcentage de 0 à 100                                                               | `50`                           |
+| `category_selection_mode`             | `"free"`, `"configured"` ou `"balanced"`                                             | `"free"`                       |
+| `categories`                          | Liste de `{ "id", "name" }`, nom de 1 à 60 caractères                                | `[]`                           |
+| `questions`                           | 1 à 250 questions                                                                    | 10 questions                   |
+| `questions[].text`                    | 1 à 2 000 caractères                                                                 |                                |
+| `questions[].answers`                 | 2 à 8 réponses, texte de 1 à 1 000 caractères                                        | 4 réponses, sauf Vrai/Faux     |
+| `questions[].explanation`             | Facultatif, 5 000 caractères au maximum                                              | Une ou deux phrases            |
+| `questions[].category_ids`            | Identifiants présents dans `categories`, sans répétition                             | `[]`                           |
+| `questions[].is_difficult`            | `true` pour signaler une question plus difficile que les autres                      | `false`                        |
+| `scoring.points`                      | 0,01 à 1 000                                                                         | `1`                            |
+| `scoring.penalty_per_wrong_selection` | 0 à 999 999,99 ; utile seulement pour `multiple_choice`                              | `0`                            |
 
-Pour les réponses multiples, indiquer toutes les réponses correctes et aucune incorrecte.
+- Les nombres ont deux décimales au maximum et s'écrivent avec un point : `2.5`.
+- Deux catégories n'ont pas le même nom. N'en crée aucune qui ne serve pas.
+- La difficulté est celle de la série entière.
 
-## 5. Explications
+## 4. Identifiants
 
-Si demandées, expliquer pourquoi la réponse est correcte, clarifier la notion, rester concis et ne pas répéter simplement la réponse. Maximum 5 000 caractères.
+Chaque identifiant est un UUID : 32 chiffres ou lettres de `a` à `f`, en groupes de 8-4-4-4-12. Aucun n'est utilisé deux fois.
 
-## 6. Difficulté et catégories
+La demande fournit normalement le `series_id` et la date : recopie-les tels quels. Sinon, invente un `series_id` au hasard, différent de celui du modèle.
 
-La difficulté est globale à la série : facile, moyen ou difficile. Ne pas créer de difficulté individuelle. Les catégories sont facultatives, propres à la série et multiples possibles. L'étiquette « question difficile » est distincte de la difficulté globale.
+Construis ensuite les autres à partir des **8 premiers caractères du `series_id`**, notés `PPPPPPPP` :
 
-## 7. Barème
+- catégorie n° 2 : `PPPPPPPP-0000-4000-8000-000000000002` ;
+- question n° 12 : `PPPPPPPP-0012-4000-8000-000000000000` ;
+- réponse n° 3 de la question n° 12 : `PPPPPPPP-0012-4000-8000-000000000003`.
 
-Respecter les paramètres fournis. En l'absence de barème personnalisé, utiliser les valeurs par défaut du schéma courant. Ne pas inventer de pénalités ni de propriétés.
+## 5. Types de questions
 
-## 8. Validation
+- `single_choice` : **exactement une** réponse correcte.
+- `multiple_choice` : au moins une réponse correcte et au moins une incorrecte. Marque toutes les réponses correctes.
+- `true_false` : exactement deux réponses, `"Vrai"` puis `"Faux"`, dans cet ordre et écrites ainsi. Une seule est correcte. Le texte est une affirmation, pas une question.
 
-Avant de retourner le JSON, vérifier syntaxe stricte, version, propriétés obligatoires, types, nombre de réponses, identifiants, bonnes réponses, limites, nombre total de questions et paramètres.
+Si la demande ne précise pas les types, utilise surtout `single_choice`, avec quelques questions des deux autres types.
 
-Si la demande est incompatible avec le schéma, signaler le problème au lieu de produire un JSON invalide.
+## 6. Contenu
 
-## 9. Paramètres possibles
+- Écris en français, sauf si la demande précise une autre langue. Adapte le vocabulaire au niveau demandé.
+- Respecte exactement le nombre de questions demandé et ne pose pas deux fois la même question.
+- Si un cours ou un document est joint, n'interroge que sur son contenu.
+- N'invente aucun fait. Écarte une question dont tu n'es pas certain de la réponse.
+- Chaque question se comprend seule et n'a qu'une interprétation raisonnable.
+- Les mauvaises réponses sont plausibles, mais fausses sans discussion. Elles ont une longueur proche des bonnes.
+- Évite « toutes les réponses » et « aucune réponse » : l'ordre des réponses peut être mélangé. Pour la même raison, ne cite jamais une réponse par sa lettre ou sa position.
+- L'explication dit pourquoi la réponse est correcte, sans simplement la répéter.
+- Les textes sont bruts : ni Markdown, ni HTML, ni LaTeX. Écris les formules en caractères ordinaires, par exemple `x² + 1`.
+- À l'intérieur d'un texte, utilise « » ou écris `\"`. Un retour à la ligne s'écrit `\n`.
 
-Titre, thème, description, difficulté, nombre de questions, types, explications, chronomètre, catégories, barème et pénalités. N'utiliser que les propriétés prévues par le contrat officiel.
+## 7. Vérification avant de répondre
 
-## 10. Instruction à transmettre
+1. Le JSON est complet et chaque accolade ou crochet ouvert est refermé.
+2. Le nombre de questions est celui demandé.
+3. Chaque question respecte le nombre de bonnes réponses de son type, et la réponse marquée correcte l'est vraiment.
+4. Tous les identifiants sont différents et suivent le § 4.
+5. Chaque `category_ids` existe dans `categories`.
+6. Aucune propriété ne manque et aucune n'a été ajoutée.
 
-« Génère un QCM compatible avec FastQcm. Respecte strictement le JSON Schema et le fichier regles_prompt.md fournis. Retourne un JSON valide, sans texte additionnel. N'ajoute aucune propriété non définie par le schéma. »
-
-## 11. Limites
-
-Fichier 10 Mo maximum ; 250 questions par série ; 2 à 8 réponses ; question 2 000 caractères ; réponse 1 000 caractères ; explication 5 000 caractères.
-
-Points par question : 0,01 à 1 000 ; deux décimales au maximum pour les points, les pénalités et le seuil de réussite. Identifiants tous différents ; noms de catégories tous différents ; aucun texte obligatoire vide ou composé uniquement d'espaces ; `exported_at` en UTC, terminé par `Z`.
-
-## 12. Évolution
-
-Ce document évolue avec l'application et ne remplace jamais le JSON Schema. Toute modification doit rester compatible avec les versions de format prises en charge.
+Ce document suit le [schéma JSON officiel](https://github.com/alexandrebouttierdev/fastqcm/blob/main/schemas/qcm-series.v1.schema.json), qui prime en cas de contradiction.

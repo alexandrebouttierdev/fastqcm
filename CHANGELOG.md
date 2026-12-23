@@ -22,6 +22,10 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - Mode classique : partie enregistrée à chaque action, reprise, abandon et correction finale.
 - Modes examen et entraînement, avec choix du mode avant chaque partie.
 - Interface ludique en clair et en sombre, avec une mascotte, à la place des écrans d'essai.
+- Import guidé : fichier `.json`, ou demande prête à copier pour l'IA de son choix, réponse collée et message de correction.
+- Relecture des questions et des bonnes réponses avant l'ajout d'une série.
+- Copyright et liens vers le site, GitHub et LinkedIn de l'auteur en bas de page.
+- Boutons d'action toujours visibles en bas de l'écran pendant une partie.
 
 ### Documentation
 - Cahier des charges général.
@@ -45,3 +49,5 @@ Les évolutions notables de FastQcm sont consignées ici. Le projet suit Semanti
 - ADR-0015 : publication sur GitHub Pages.
 - ADR-0016 : mode classique et parties locales.
 - ADR-0017 : modes examen et entraînement, interface ludique.
+- ADR-0018 : import guidé et demande à une IA externe.
+- `regles_prompt.md` réécrit : modèle complet, identifiants, valeurs par défaut et vérifications.
