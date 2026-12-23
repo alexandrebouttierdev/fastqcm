@@ -84,7 +84,7 @@ Les anciens formats pris en charge sont migrés avec rapport et tests. L'export 
 
 Le générateur IA est accessible depuis bibliothèque, Builder et espace dédié. Mode rapide : titre, thème, difficulté, nombre de questions, chronomètre. Mode avancé : paramètres du Builder. Aucune API IA.
 
-Le fichier regles_prompt.md est la référence officielle versionnée dans GitHub, distribué et mis en cache offline. URL initiale : https://alexandrebouttierdev.github.io/fastqcm/regles_prompt.md. Pas d'éditeur de règles dans l'application.
+Le fichier regles_prompt.md est la référence officielle versionnée dans GitHub, distribué et mis en cache offline. URL : https://fastqcm.vercel.app/regles_prompt.md. Pas d'éditeur de règles dans l'application.
 
 ## 6. Versions et historique
 
@@ -138,7 +138,7 @@ Avec compte, Supabase Auth : e-mail/mot de passe, Google OAuth, Apple OAuth. Vé
 
 Frontend : React, TypeScript, Vite, Tailwind CSS, Zustand, TanStack Query, React Hook Form, Zod, Phaser.js, Dexie.js, Workbox, Playwright.
 
-Backend : Supabase PostgreSQL, Auth, Storage si nécessaire et Edge Functions pour traitements spécifiques. Hébergement : GitHub Pages + Supabase Cloud. Code : GitHub. CI/CD : GitHub Actions.
+Backend : Supabase PostgreSQL, Auth, Storage si nécessaire et Edge Functions pour traitements spécifiques. Hébergement : Vercel + Supabase Cloud, avec une copie sur GitHub Pages ([ADR-0022](DECISIONS/ADR-0022-publication-sur-vercel.md)). Code : GitHub. CI/CD : GitHub Actions.
 
 Architecture Feature-First. Hooks métier dans chaque feature ; hooks génériques dans src/hooks/. Composants propres aux features dans leurs dossiers ; UI générique dans src/components/ui/ ; layout partagé dans src/components/layout/.
 

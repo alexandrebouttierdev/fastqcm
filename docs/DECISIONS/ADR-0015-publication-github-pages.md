@@ -1,6 +1,6 @@
 # ADR-0015 — Publication sur GitHub Pages
 
-- Statut : accepté
+- Statut : accepté, complété par l'[ADR-0022](ADR-0022-publication-sur-vercel.md) : l'adresse officielle est désormais celle de Vercel
 - Date : 2026-12-22
 
 ## Contexte

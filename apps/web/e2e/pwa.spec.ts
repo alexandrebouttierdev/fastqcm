@@ -385,7 +385,7 @@ test('creates a series with an external AI, offline except for the AI', async ({
 test('describes itself to search engines and shared links', async ({ page }) => {
   await page.goto('./');
   const content = (selector: string) => page.locator(selector).getAttribute('content');
-  const site = 'https://alexandrebouttierdev.github.io/fastqcm/';
+  const site = 'https://fastqcm.vercel.app/';
 
   await expect(page).toHaveTitle(/^FastQcm : /);
   expect((await content('meta[name="description"]'))?.length).toBeLessThanOrEqual(160);

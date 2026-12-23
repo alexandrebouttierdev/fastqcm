@@ -15,7 +15,7 @@ Gratuit · open source · sans compte · sans publicité
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Phaser 4](https://img.shields.io/badge/Phaser-4-D43F66)
 
-**[Jouer maintenant](https://alexandrebouttierdev.github.io/fastqcm/)** ·
+**[Jouer maintenant](https://fastqcm.vercel.app/)** ·
 [Aperçu](#aperçu) · [Créer un QCM](#créer-un-qcm-avec-une-ia) ·
 [Fonctionnalités](#fonctionnalités) · [Vos données](#vos-données) ·
 [Développer](#développer) · [Documentation](#documentation)

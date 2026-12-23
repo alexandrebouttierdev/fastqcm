@@ -2,11 +2,12 @@
 
 ## 1. Hébergement cible
 
-- PWA : GitHub Pages ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)), et Vercel ([ADR-0022](DECISIONS/ADR-0022-publication-sur-vercel.md)).
+- PWA : Vercel ([ADR-0022](DECISIONS/ADR-0022-publication-sur-vercel.md)), et une copie sur GitHub Pages ([ADR-0015](DECISIONS/ADR-0015-publication-github-pages.md)).
 - Backend : Supabase Cloud.
 - Code : GitHub.
 - CI/CD : GitHub Actions.
-- URL initiale : https://alexandrebouttierdev.github.io/fastqcm/.
+- Adresse officielle : https://fastqcm.vercel.app/.
+- Ancienne adresse, toujours publiée : https://alexandrebouttierdev.github.io/fastqcm/.
 - Domaine personnalisé possible, de préférence avant les premiers utilisateurs : leurs données locales sont liées à l'adresse.
 - Changer d'adresse impose de mettre à jour les adresses complètes de `apps/web/index.html` (adresse canonique, partage, données structurées) et le test qui les vérifie.
 
