@@ -16,6 +16,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttemptServices } from '@/features/attempt';
 import { App } from './App';
 
+const playSound = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/sounds', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  playSound,
+}));
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({
     needRefresh: [true, vi.fn()],
@@ -30,6 +35,7 @@ let services: AttemptServices;
 let seriesId: string;
 
 beforeEach(async () => {
+  playSound.mockClear();
   database = new LocalDatabase({ kind: 'guest' });
   services = {
     attempts: {
@@ -158,6 +164,9 @@ describe('classic mode', () => {
     await click('Passer sans répondre');
 
     expect(await screen.findByRole('heading', { name: 'Seuil non atteint' })).toHaveFocus();
+    // Aucun son pendant la partie : il révélerait la correction.
+    // StrictMode, en développement, exécute deux fois chaque effet.
+    expect(new Set(playSound.mock.calls.flat())).toEqual(new Set(['lose']));
     expect(screen.getByText('Points').parentElement).toHaveTextContent('2,5/4,5');
     expect(screen.getByText('Réussite').parentElement).toHaveTextContent('55,56');
     expect(screen.getByText('1 correcte, 1 incorrecte, 1 sans réponse')).toBeVisible();
@@ -184,7 +193,7 @@ describe('classic mode', () => {
     await screen.findByText('Question 2 sur 3');
 
     await quit();
-    expect(await screen.findByText('On reprend ? Partie classique en cours')).toBeVisible();
+    expect(await screen.findAllByText('Partie classique en cours')).toHaveLength(2);
     expect(screen.getByText('1/3')).toBeVisible();
     await click('Reprendre la partie');
 
@@ -279,6 +288,7 @@ describe('training mode', () => {
 
     await click('Milan');
     expect(await screen.findByRole('heading', { name: 'Pas cette fois' })).toHaveFocus();
+    expect(playSound).toHaveBeenLastCalledWith('wrong');
     expect(screen.getByText('Rome est la capitale depuis 1871.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Rome Bonne réponse' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Milan Votre réponse' })).toBeDisabled();
@@ -288,12 +298,14 @@ describe('training mode', () => {
     await click('Azote');
     await click('Valider');
     expect(await screen.findByRole('heading', { name: 'Presque !' })).toBeVisible();
+    expect(playSound).toHaveBeenLastCalledWith('partial');
     expect(screen.getByText('1,25 / 2,5 points')).toBeVisible();
     await click('Suivante');
 
     await screen.findByText('Question 3 sur 3');
     await click('Vrai');
     expect(await screen.findByRole('heading', { name: 'Bien joué !' })).toBeVisible();
+    expect(playSound).toHaveBeenLastCalledWith('right');
     await click('Voir le résultat');
     expect(await screen.findByRole('heading', { name: 'Correction' })).toBeVisible();
   });
@@ -347,6 +359,7 @@ describe('exam mode', () => {
     await click('Confirmer et rendre ma copie');
 
     expect(await screen.findByRole('heading', { name: 'Seuil atteint !' })).toBeVisible();
+    expect(playSound).toHaveBeenLastCalledWith('win');
     expect(screen.getByText('2 correctes, 1 partielle')).toBeVisible();
     await click('Lire la correction');
     expect(screen.getByRole('heading', { name: 'Correction' })).toHaveFocus();
@@ -363,7 +376,7 @@ describe('exam mode', () => {
     });
 
     await quit();
-    expect(await screen.findByText('On reprend ? Examen en cours')).toBeVisible();
+    expect(await screen.findAllByText('Examen en cours')).toHaveLength(2);
     await click('Reprendre la partie');
 
     expect(await screen.findByRole('button', { name: 'Rome', pressed: true })).toBeEnabled();

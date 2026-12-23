@@ -1,35 +1,35 @@
 import { AppError, err, ok } from '@fastqcm/domain';
-import { render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 import type { OpenLocalDatabase } from '../hooks/useLocalDatabaseStatus';
 import { SystemStatus } from './SystemStatus';
 
-function renderStatus(openLocalDatabase: OpenLocalDatabase) {
+function renderStatus(openLocalDatabase: OpenLocalDatabase, environmentName = 'production') {
   return render(
-    <SystemStatus version="0.1.0" environmentName="test" openLocalDatabase={openLocalDatabase} />,
+    <SystemStatus
+      version="0.1.0"
+      environmentName={environmentName}
+      openLocalDatabase={openLocalDatabase}
+    />,
   );
 }
 
-it('shows the application information and the available storage', async () => {
-  renderStatus(() => Promise.resolve(ok(undefined)));
+it('shows only the version when everything works', async () => {
+  const opened = Promise.resolve(ok(undefined));
+  const { container } = renderStatus(() => opened);
+  await act(() => opened);
 
-  expect(screen.getByText('0.1.0 (test)')).toBeVisible();
-  expect(screen.getByText('En ligne')).toBeVisible();
-  expect(screen.getByText('Vérification…')).toBeVisible();
-  expect(await screen.findByText('Disponible')).toBeVisible();
+  expect(container).toHaveTextContent(/^Version 0\.1\.0$/);
 });
 
-it('shows an unavailable storage', async () => {
+it('names the environment outside production', () => {
+  renderStatus(() => new Promise(() => undefined), 'test');
+
+  expect(screen.getByText('Version 0.1.0 (test)')).toBeVisible();
+});
+
+it('warns when nothing can be saved', async () => {
   renderStatus(() => Promise.resolve(err(new AppError('local_database/open_failed'))));
 
-  expect(await screen.findByText('Indisponible')).toBeVisible();
-  expect(screen.getByRole('alert')).toHaveTextContent('ne permet pas d’enregistrer');
-});
-
-it('shows the offline state', async () => {
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-  renderStatus(() => Promise.resolve(ok(undefined)));
-
-  expect(screen.getByText('Hors ligne')).toBeVisible();
-  await screen.findByText('Disponible');
+  expect(await screen.findByRole('alert')).toHaveTextContent('ne permet pas d’enregistrer');
 });

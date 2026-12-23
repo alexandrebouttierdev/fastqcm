@@ -46,16 +46,14 @@ test('is installable', async ({ page, context }) => {
 
 test('starts and stores data offline', async ({ page, context }) => {
   await page.goto('./');
-  await expect(page.getByText('En ligne')).toBeVisible();
-  await expect(page.getByText('Disponible', { exact: true })).toBeVisible();
+  await expect(page.getByText('Aucune série pour le moment.')).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
 
   await context.setOffline(true);
   await page.reload();
 
   await expect(page.getByRole('heading', { name: 'FastQcm' })).toBeVisible();
-  await expect(page.getByText('Hors ligne')).toBeVisible();
-  await expect(page.getByText('Disponible', { exact: true })).toBeVisible();
+  await expect(page.getByText('Aucune série pour le moment.')).toBeVisible();
 });
 
 test('imports a series, keeps it offline and exports it unchanged', async ({ page, context }) => {
@@ -303,6 +301,39 @@ test('draws effects during a game, then clears them, unless motion is reduced', 
   await expect(page.getByRole('heading', { name: 'Bien joué' })).toBeVisible();
   await expect(canvas).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('edits, bins and restores a series offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await importSeries(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const expectNoOverflow = async () => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  };
+  await expectNoOverflow();
+
+  await button('Modifier Révisions générales').click();
+  await page.getByLabel('Titre').fill('Révisions du soir');
+  await button(/^1\. Quelle est/).click();
+  await page.getByLabel('Réponse 1', { exact: true }).fill('Une réponse');
+  await expect(button('Enregistrer')).toBeInViewport({ ratio: 1 });
+  await expectNoOverflow();
+  await button('Enregistrer').click();
+  await expect(page.getByText('La série est enregistrée.')).toBeInViewport();
+  await page.reload();
+  await expect(page.getByText(/version 2/)).toBeVisible();
+
+  await button('Supprimer Révisions du soir').click();
+  await expectNoOverflow();
+  await button('Mettre à la corbeille').click();
+  await expect(page.getByText('« Révisions du soir » est dans la corbeille.')).toBeInViewport();
+  await page.reload();
+  await page.getByText('Corbeille (1)').click();
+  await button('Restaurer Révisions du soir').click();
+  await expect(button('Jouer Révisions du soir')).toBeVisible();
 });
 
 test('creates a series with an external AI, offline except for the AI', async ({

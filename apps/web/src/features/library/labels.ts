@@ -1,4 +1,4 @@
-import type { ImportMatch } from '@fastqcm/application';
+import type { DraftQuestion, ImportMatch } from '@fastqcm/application';
 import type { AttemptMode, Difficulty } from '@fastqcm/domain';
 import type {
   ContractIssue,
@@ -11,6 +11,12 @@ export const difficultyLabels: Readonly<Record<Difficulty, string>> = {
   easy: 'Facile',
   medium: 'Moyen',
   hard: 'Difficile',
+};
+
+export const questionTypeLabels: Readonly<Record<DraftQuestion['type'], string>> = {
+  single_choice: 'Réponse unique',
+  multiple_choice: 'Réponses multiples',
+  true_false: 'Vrai/Faux',
 };
 
 export const unfinishedLabels: Readonly<Record<AttemptMode, string>> = {
@@ -65,12 +71,20 @@ const errorLabels: Readonly<Record<string, string>> = {
   'library/archived_destination': 'Ce thème ou ce sous-thème est archivé.',
   'library/outdated_import_preview':
     'La bibliothèque a changé depuis l’aperçu. Recommencez l’import.',
+  'library/outdated_draft':
+    'Cette série a été modifiée ailleurs depuis l’ouverture. Rien n’a été enregistré.',
   'library/not_found': 'Cette série n’existe plus.',
   'library_store/quota_exceeded': 'Le stockage du navigateur est plein. Rien n’a été enregistré.',
 };
 
 export function describeError(code: string): string {
   return errorLabels[code] ?? 'Une erreur est survenue. Rien n’a été enregistré.';
+}
+
+export function describeEditError(code: string): string {
+  return code === 'series_file/invalid_content'
+    ? 'La série contient des erreurs. Rien n’a été enregistré.'
+    : describeError(code);
 }
 
 /** Une réponse collée n'est pas un fichier : ses erreurs de lecture appellent d'autres gestes. */
@@ -105,7 +119,16 @@ const listLabels: Readonly<Record<string, string>> = {
   categories: 'catégorie',
 };
 
-/** Transforme `series.questions.2.answers.0.text` en « question 3 › réponse 1 › text ». */
+const propertyLabels: Readonly<Record<string, string>> = {
+  title: 'titre',
+  text: 'texte',
+  answers: 'réponses',
+  explanation: 'explication',
+  settings: 'réglages',
+  pass_threshold: 'seuil de réussite',
+};
+
+/** Transforme `series.questions.2.answers.0.text` en « question 3 › réponse 1 › texte ». */
 export function describePath(path: ContractPath): string {
   return path
     .flatMap((segment, index) => {
@@ -114,7 +137,9 @@ export function describePath(path: ContractPath): string {
         const list = path[index - 1];
         return `${listLabels[String(list)] ?? String(list)} ${String(segment + 1)}`;
       }
-      return segment === 'series' || typeof next === 'number' ? [] : segment;
+      return segment === 'series' || typeof next === 'number'
+        ? []
+        : (propertyLabels[segment] ?? segment);
     })
     .join(' › ');
 }

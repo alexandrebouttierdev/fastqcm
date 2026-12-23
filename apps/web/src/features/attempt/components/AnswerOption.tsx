@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { prepareSound } from '@/lib/sounds';
 import { usePlayEffect } from '../effects/effects-context';
 import { toLetter } from '../labels';
 
@@ -39,6 +40,7 @@ function usePickWithEffect(onPick: () => void) {
   const play = usePlayEffect();
   return (event: MouseEvent<HTMLButtonElement>) => {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    prepareSound();
     play({ kind: 'pop', x: left + width / 2, y: top + height / 2 });
     onPick();
   };

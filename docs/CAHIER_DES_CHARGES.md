@@ -48,6 +48,8 @@ Hiérarchie fixe : **Thèmes → Sous-thèmes → Séries de QCM**.
 
 L'utilisateur peut créer, modifier, archiver, restaurer, déplacer et fusionner thèmes et sous-thèmes. Les séries peuvent être créées, modifiées, dupliquées, archivées, restaurées, déplacées et exportées. Actions en masse : sélection, archivage, restauration, déplacement, suppression définitive après confirmation et export multi-séries.
 
+Disponible aujourd'hui : modifier une série, la déplacer, l'exporter, la mettre à la corbeille et la restaurer ([ADR-0020](DECISIONS/ADR-0020-gestion-de-la-bibliotheque-et-sons.md)).
+
 La bibliothèque propose une vue liste et une vue cartes, recherche, filtres et tris. Recherche : titre, description, thème, sous-thème, difficulté, types, durée, nombre de questions, dates, progression et maîtrise. Tri : alphabétique, création, modification, difficulté, nombre de questions, dernière utilisation, meilleur score et progression.
 
 ## 4. Création et Builder

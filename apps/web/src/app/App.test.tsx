@@ -64,13 +64,17 @@ describe('App', () => {
   it('renders the home screen without update prompt', async () => {
     renderApp();
 
-    expect(await screen.findByText('Disponible')).toBeVisible();
+    expect(await screen.findByText('Version 0.1.0 (test)')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'FastQcm' })).toBeVisible();
     expect(screen.getByRole('link', { name: /^Alexandre Bouttier/ })).toHaveAttribute(
       'href',
       'https://www.alexandrebouttier.fr',
     );
-    expect(screen.getByRole('link', { name: /^GitHub/ })).toBeVisible();
+    expect(screen.getByRole('link', { name: /GitHub/ })).toHaveAttribute(
+      'href',
+      'https://github.com/alexandrebouttierdev/fastqcm',
+    );
     expect(screen.getByRole('link', { name: /^LinkedIn/ })).toBeVisible();
     expect(screen.queryByText('Une nouvelle version est disponible.')).toBeNull();
   });

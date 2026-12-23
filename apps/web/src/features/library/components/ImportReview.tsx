@@ -1,8 +1,8 @@
 import type { ImportPreview, ThemeBranch } from '@fastqcm/application';
 import { useState, type SyntheticEvent } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Field } from '@/components/ui/Field';
 import type { ImportChoice } from '../hooks/useLibrary';
+import { PlacementFields, type Placement } from './PlacementFields';
 import { QuestionReview } from './QuestionReview';
 import { describePath, difficultyLabels, matchLabels, warningLabels } from '../labels';
 
@@ -15,18 +15,14 @@ export interface ImportReviewProps {
 }
 
 export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: ImportReviewProps) {
-  const [themeName, setThemeName] = useState('');
-  const [subthemeName, setSubthemeName] = useState('');
+  const [placement, setPlacement] = useState<Placement>({ themeName: '', subthemeName: '' });
   const { title, difficulty, questions } = preview.document.series;
   const matchLabel = matchLabels[preview.match.kind];
   const createAction = preview.actions.includes('add') ? 'add' : 'copy';
-  const subthemes = themes.flatMap((branch) =>
-    branch.theme.name === themeName ? branch.subthemes : [],
-  );
 
   const handleSubmit = (event: SyntheticEvent) => {
     event.preventDefault();
-    onConfirm({ action: createAction, themeName, subthemeName });
+    onConfirm({ action: createAction, ...placement });
   };
 
   return (
@@ -60,18 +56,7 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
 
       <div className="mt-4 flex flex-col gap-3">
         <p>Où la ranger ? Choisissez un nom existant ou écrivez-en un nouveau.</p>
-        <NameField
-          label="Thème"
-          value={themeName}
-          onChange={setThemeName}
-          suggestions={themes.map(({ theme }) => theme.name)}
-        />
-        <NameField
-          label="Sous-thème"
-          value={subthemeName}
-          onChange={setSubthemeName}
-          suggestions={subthemes.map(({ subtheme }) => subtheme.name)}
-        />
+        <PlacementFields {...placement} themes={themes} onChange={setPlacement} />
       </div>
 
       <div className="mt-5 flex flex-wrap gap-4">
@@ -93,35 +78,5 @@ export function ImportReview({ preview, themes, isBusy, onConfirm, onIgnore }: I
         </Button>
       </div>
     </form>
-  );
-}
-
-interface NameFieldProps {
-  readonly label: string;
-  readonly value: string;
-  readonly suggestions: readonly string[];
-  readonly onChange: (value: string) => void;
-}
-
-/** Saisie libre : un nom existant est réutilisé, un nouveau est créé. */
-function NameField({ label, value, suggestions, onChange }: NameFieldProps) {
-  const listId = `import-${label}`;
-  return (
-    <Field label={label}>
-      <input
-        required
-        value={value}
-        list={listId}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        className="field"
-      />
-      <datalist id={listId}>
-        {suggestions.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-    </Field>
   );
 }

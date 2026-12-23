@@ -1,3 +1,12 @@
+export {
+  changeQuestionType,
+  createDraftQuestion,
+  openSeriesDraft,
+  saveSeriesDraft,
+  setCorrectAnswer,
+  type DraftQuestion,
+  type SeriesDraft,
+} from './edit-series.ts';
 export { exportSeries } from './export-series.ts';
 export {
   confirmImport,

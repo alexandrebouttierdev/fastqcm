@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Mascot } from '@/components/ui/Mascot';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
+import { playSound } from '@/lib/sounds';
 import { usePlayEffect } from '../effects/effects-context';
 import { formatDuration, formatNumber, outcomeLabels } from '../labels';
 import { Confetti } from './Confetti';
@@ -28,6 +29,7 @@ export function AttemptResultView({ result, onExit }: AttemptResultViewProps) {
   const headingRef = useScreenEntry();
   const play = usePlayEffect();
   useEffect(() => {
+    playSound(passed ? 'win' : 'lose');
     if (passed) {
       play({ kind: 'rain' });
     }

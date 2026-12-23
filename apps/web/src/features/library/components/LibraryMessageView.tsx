@@ -6,7 +6,13 @@ import { describeCorrection, describePath, issueLabels } from '../labels';
 
 const DISPLAYED_ISSUES = 20;
 
-export function LibraryMessageView({ message }: { readonly message: LibraryMessage | undefined }) {
+export interface LibraryMessageViewProps {
+  readonly message: LibraryMessage | undefined;
+  /** Faux quand l'utilisateur corrige lui-même les erreurs, dans l'éditeur. */
+  readonly isFromAi?: boolean;
+}
+
+export function LibraryMessageView({ message, isFromAi = true }: LibraryMessageViewProps) {
   const issues = message?.issues ?? [];
   const text = describeCorrection(issues);
 
@@ -29,7 +35,7 @@ export function LibraryMessageView({ message }: { readonly message: LibraryMessa
           )}
         </ul>
       )}
-      {issues.length > 0 && <CorrectionRequest key={text} text={text} />}
+      {issues.length > 0 && isFromAi && <CorrectionRequest key={text} text={text} />}
     </div>
   );
 }

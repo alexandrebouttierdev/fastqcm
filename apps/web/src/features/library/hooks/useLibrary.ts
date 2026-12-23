@@ -1,15 +1,20 @@
 import {
+  archiveItem,
   buildSeriesRequest,
   confirmImport,
   ensureSubtheme,
   exportSeries,
   getLibrary,
+  openSeriesDraft,
   previewImport,
   previewReply,
+  restoreItem,
+  saveSeriesDraft,
   type ImportDecision,
   type ImportPreview,
   type LibraryDependencies,
   type LibraryOverview,
+  type SeriesDraft,
   type SeriesRequest,
   type SeriesSummary,
   type UnfinishedAttempt,
@@ -19,7 +24,7 @@ import { SERIES_LIMITS, SeriesFileError, type ContractIssue } from '@fastqcm/jso
 import { useCallback, useEffect, useState } from 'react';
 import { downloadFile } from '@/lib/download-file';
 import { promptRules } from '@/lib/prompt-rules';
-import { describeError, describeReplyError, toFileName } from '../labels';
+import { describeEditError, describeError, describeReplyError, toFileName } from '../labels';
 
 export interface LibraryServices {
   readonly library: LibraryDependencies;
@@ -48,9 +53,12 @@ export type ImportChoice =
 export function useLibrary({ library, requestPersistentStorage, onError }: LibraryServices) {
   const [overview, setOverview] = useState<LibraryOverview>();
   const [importStep, setImportStep] = useState<ImportStep>();
+  const [draft, setDraft] = useState<SeriesDraft>();
   const [preview, setPreview] = useState<ImportPreview>();
   const [message, setMessage] = useState<LibraryMessage>();
   const [isBusy, setIsBusy] = useState(false);
+  const visibleSeries =
+    overview?.themes.flatMap(({ subthemes }) => subthemes.flatMap(({ series }) => series)) ?? [];
 
   const showError = useCallback(
     (error: AppError, describe = describeError) => {
@@ -101,6 +109,14 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
     }
   };
 
+  /** Relit la bibliothèque avant d'annoncer le succès : le message et la liste changent ensemble. */
+  const showSuccess = async (text: string, closeScreen?: () => void) => {
+    const updatedOverview = await getLibrary(library);
+    closeScreen?.();
+    setMessage({ kind: 'success', text, issues: [] });
+    applyOverview(updatedOverview);
+  };
+
   const showPreview = (result: Result<ImportPreview, AppError>, describe = describeError) => {
     if (result.ok) {
       setPreview(result.value);
@@ -138,11 +154,9 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
         showError(result.error);
         return;
       }
-      // Relue avant d'annoncer le succès : le message et la liste changent ensemble.
-      const updatedOverview = await getLibrary(library);
-      setPreview(undefined);
-      setMessage({ kind: 'success', text: 'La série est enregistrée.', issues: [] });
-      applyOverview(updatedOverview);
+      await showSuccess('La série est enregistrée.', () => {
+        setPreview(undefined);
+      });
       // Sans attendre : certains navigateurs interrogent l'utilisateur.
       requestPersistentStorage().catch(onError);
     });
@@ -157,9 +171,53 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
       }
     });
 
+  const edit = ({ id }: SeriesSummary) =>
+    run(async () => {
+      const result = await openSeriesDraft(library, id);
+      if (result.ok) {
+        setDraft(result.value);
+      } else {
+        showError(result.error);
+      }
+    });
+
+  const saveDraft = (changed: SeriesDraft) =>
+    run(async () => {
+      const result = await saveSeriesDraft(library, changed);
+      if (result.ok) {
+        await showSuccess('La série est enregistrée.', () => {
+          setDraft(undefined);
+        });
+      } else {
+        showError(result.error, describeEditError);
+      }
+    });
+
+  const moveToTrash = ({ id, title }: SeriesSummary) =>
+    run(async () => {
+      const result = await archiveItem(library, { kind: 'series', id });
+      if (result.ok) {
+        await showSuccess(`« ${title} » est dans la corbeille.`);
+      } else {
+        showError(result.error);
+      }
+    });
+
+  const restore = ({ id, title }: SeriesSummary) =>
+    run(async () => {
+      const result = await restoreItem(library, { kind: 'series', id });
+      if (result.ok) {
+        await showSuccess(`« ${title} » est de retour dans la bibliothèque.`);
+      } else {
+        showError(result.error);
+      }
+    });
+
   return {
     overview,
-    lastPlayed: overview === undefined ? undefined : findLastPlayed(overview),
+    visibleSeries,
+    lastPlayed: findLastPlayed(visibleSeries),
+    draft,
     importStep,
     preview,
     message,
@@ -173,6 +231,14 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
     submitReply,
     confirm,
     exportToFile,
+    edit,
+    saveDraft,
+    closeDraft: () => {
+      setMessage(undefined);
+      setDraft(undefined);
+    },
+    moveToTrash,
+    restore,
     ignore: () => {
       setMessage(undefined);
       setPreview(undefined);
@@ -183,9 +249,8 @@ export function useLibrary({ library, requestPersistentStorage, onError }: Libra
 type StartedSeries = SeriesSummary & { readonly unfinishedAttempt: UnfinishedAttempt };
 
 /** Série de la partie en cours la plus récente. Les dates ISO 8601 UTC se comparent comme du texte. */
-function findLastPlayed({ themes }: LibraryOverview): StartedSeries | undefined {
-  return themes
-    .flatMap(({ subthemes }) => subthemes.flatMap(({ series }) => series))
+function findLastPlayed(allSeries: readonly SeriesSummary[]): StartedSeries | undefined {
+  return allSeries
     .filter((series): series is StartedSeries => series.unfinishedAttempt !== undefined)
     .reduce<StartedSeries | undefined>(
       (last, series) =>

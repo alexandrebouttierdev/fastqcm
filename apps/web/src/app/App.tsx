@@ -28,21 +28,28 @@ export function App({
 }: AppProps) {
   const update = useAppUpdate(onError);
   const [played, setPlayed] = useState<PlayRequest>();
+  const [isEditing, setIsEditing] = useState(false);
 
   return (
     <ErrorBoundary fallback={<ErrorScreen />}>
       {played === undefined ? (
         <PageShell width="wide">
-          {/* Jamais proposée pendant une partie (ADR-0006). */}
-          <UpdatePrompt update={update} />
-          <LibraryPanel services={libraryServices} onPlay={setPlayed} />
-          <SiteFooter>
-            <SystemStatus
-              version={version}
-              environmentName={environmentName}
-              openLocalDatabase={openLocalDatabase}
-            />
-          </SiteFooter>
+          {/* Jamais proposée pendant une partie ou une modification (ADR-0006). */}
+          {!isEditing && <UpdatePrompt update={update} />}
+          <LibraryPanel
+            services={libraryServices}
+            onPlay={setPlayed}
+            onEditingChange={setIsEditing}
+          />
+          {!isEditing && (
+            <SiteFooter>
+              <SystemStatus
+                version={version}
+                environmentName={environmentName}
+                openLocalDatabase={openLocalDatabase}
+              />
+            </SiteFooter>
+          )}
         </PageShell>
       ) : (
         <AttemptPanel

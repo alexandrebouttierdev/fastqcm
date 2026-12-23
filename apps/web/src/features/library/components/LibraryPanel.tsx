@@ -1,15 +1,18 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
-import { MascotSpeech } from '@/components/ui/MascotSpeech';
+import { Icon } from '@/components/ui/Icon';
 import { useLibrary, type LibraryServices } from '../hooks/useLibrary';
 import { AiGuide } from './AiGuide';
 import { ImportChoice } from './ImportChoice';
-import { ImportPage } from './ImportPage';
+import { LibraryPage } from './LibraryPage';
 import { ImportReview } from './ImportReview';
 import { LibraryHeader } from './LibraryHeader';
 import { LibraryMessageView } from './LibraryMessageView';
-import { ResumeCard } from './ResumeCard';
-import { SeriesList } from './SeriesList';
+import { LibraryHero } from './LibraryHero';
+import { SeriesCards } from './SeriesCards';
+import { SeriesEditor } from './SeriesEditor';
 import { StorageNotice } from './StorageNotice';
+import { TrashList } from './TrashList';
 
 export interface PlayRequest {
   readonly seriesId: string;
@@ -20,21 +23,64 @@ export interface PlayRequest {
 export interface LibraryPanelProps {
   readonly services: LibraryServices;
   readonly onPlay: (request: PlayRequest) => void;
+  /** Une mise à jour de l'application ne doit pas interrompre une modification (ADR-0006). */
+  readonly onEditingChange: (isEditing: boolean) => void;
 }
 
-/** Accueil : reprendre une partie, choisir une série ou en importer une. */
-export function LibraryPanel({ services, onPlay }: LibraryPanelProps) {
+/** Accueil : reprendre une partie, choisir, modifier, supprimer ou importer une série. */
+export function LibraryPanel({ services, onPlay, onEditingChange }: LibraryPanelProps) {
   const library = useLibrary(services);
-  const { overview, lastPlayed, importStep, preview, message, isBusy, showImportStep } = library;
-  const isEmpty = overview?.themes.length === 0;
+  const {
+    overview,
+    visibleSeries,
+    lastPlayed,
+    importStep,
+    preview,
+    message,
+    isBusy,
+    showImportStep,
+  } = library;
+  const listTitleRef = useRef<HTMLHeadingElement>(null);
+  const isEditing = library.draft !== undefined;
+  const isHome = !isEditing && preview === undefined && importStep === undefined;
+  const wasHomeRef = useRef(true);
+
+  /** L'élément utilisé a disparu : le focus et l'écran reviennent en haut, près du message. */
+  const showTop = () => {
+    window.scrollTo(0, 0);
+    listTitleRef.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (isHome && !wasHomeRef.current) {
+      showTop();
+    }
+    wasHomeRef.current = isHome;
+  }, [isHome]);
+  useEffect(() => {
+    onEditingChange(isEditing);
+  }, [isEditing, onEditingChange]);
   const selectFile = (file: File) => void library.selectFile(file);
   const showChoice = () => {
     showImportStep('choice');
   };
 
+  if (library.draft !== undefined) {
+    return (
+      <SeriesEditor
+        key={library.draft.baseVersionId}
+        initialDraft={library.draft}
+        themes={overview?.themes ?? []}
+        message={message}
+        isBusy={isBusy}
+        generateId={services.library.generateId}
+        onSave={(draft) => void library.saveDraft(draft)}
+        onClose={library.closeDraft}
+      />
+    );
+  }
   if (preview !== undefined) {
     return (
-      <ImportPage
+      <LibraryPage
         key="preview"
         title="Vérifiez avant d’ajouter"
         backLabel="Retour à la bibliothèque"
@@ -48,12 +94,12 @@ export function LibraryPanel({ services, onPlay }: LibraryPanelProps) {
           onConfirm={(choice) => void library.confirm(choice)}
           onIgnore={library.ignore}
         />
-      </ImportPage>
+      </LibraryPage>
     );
   }
   if (importStep === 'ai') {
     return (
-      <ImportPage
+      <LibraryPage
         key="ai"
         title="Créer un QCM avec une IA"
         backLabel="Retour au choix de l’import"
@@ -66,12 +112,12 @@ export function LibraryPanel({ services, onPlay }: LibraryPanelProps) {
           onSelectFile={selectFile}
           onSubmitReply={(reply) => void library.submitReply(reply)}
         />
-      </ImportPage>
+      </LibraryPage>
     );
   }
   if (importStep === 'choice') {
     return (
-      <ImportPage
+      <LibraryPage
         key="choice"
         title="Ajouter une série"
         backLabel="Retour à la bibliothèque"
@@ -87,55 +133,52 @@ export function LibraryPanel({ services, onPlay }: LibraryPanelProps) {
             showImportStep('ai');
           }}
         />
-      </ImportPage>
+      </LibraryPage>
     );
   }
 
   return (
     <>
-      <LibraryHeader isBusy={isBusy} onImport={showChoice} />
+      <LibraryHeader />
       <LibraryMessageView message={message} />
       {overview !== undefined && (
-        <div
-          className={
-            isEmpty ? 'flex max-w-xl flex-col gap-6' : 'grid gap-6 lg:grid-cols-[2fr_3fr] lg:gap-12'
-          }
-        >
-          <div className="flex flex-col gap-5">
-            {isEmpty && (
-              <>
-                <MascotSpeech mood="happy">
-                  <h2 className="text-xl">Aucune série pour le moment.</h2>
-                  <p className="mt-1">
-                    Importez un QCM, ou créez-en un avec l’IA de votre choix : je vous guide.
-                  </p>
-                </MascotSpeech>
-                <Button tone="cobalt" isWide disabled={isBusy} onClick={showChoice}>
-                  Ajouter ma première série
-                </Button>
-              </>
-            )}
-            {lastPlayed !== undefined && (
-              <ResumeCard
-                title={lastPlayed.title}
-                attempt={lastPlayed.unfinishedAttempt}
-                isBusy={isBusy}
-                onResume={() => {
-                  onPlay({ seriesId: lastPlayed.id, isResuming: true });
-                }}
-              />
-            )}
-            <StorageNotice />
+        <>
+          <LibraryHero
+            series={visibleSeries}
+            lastPlayed={lastPlayed}
+            isBusy={isBusy}
+            onResume={({ id }) => {
+              onPlay({ seriesId: id, isResuming: true });
+            }}
+            onImport={showChoice}
+          />
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <h2 ref={listTitleRef} tabIndex={-1} className="text-[26px]/tight">
+              Mes séries
+            </h2>
+            <Button tone="cobalt" isCompact disabled={isBusy} onClick={showChoice}>
+              <Icon name="import" size={20} />
+              Importer
+            </Button>
           </div>
-          <SeriesList
+          {visibleSeries.length === 0 && <p>Aucune série pour le moment.</p>}
+          <SeriesCards
             themes={overview.themes}
             isBusy={isBusy}
             onPlay={({ id, unfinishedAttempt }) => {
               onPlay({ seriesId: id, isResuming: unfinishedAttempt !== undefined });
             }}
+            onEdit={(series) => void library.edit(series)}
             onExport={(series) => void library.exportToFile(series)}
+            onTrash={(series) => void library.moveToTrash(series).then(showTop)}
           />
-        </div>
+          <TrashList
+            series={overview.archived.series}
+            isBusy={isBusy}
+            onRestore={(series) => void library.restore(series).then(showTop)}
+          />
+          <StorageNotice />
+        </>
       )}
     </>
   );

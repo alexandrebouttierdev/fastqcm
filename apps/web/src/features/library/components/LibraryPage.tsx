@@ -3,7 +3,7 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { IconButton } from '@/components/ui/IconButton';
 import { useScreenEntry } from '@/hooks/useScreenEntry';
 
-export interface ImportPageProps {
+export interface LibraryPageProps {
   readonly title: string;
   readonly backLabel: string;
   readonly onBack: () => void;
@@ -11,7 +11,7 @@ export interface ImportPageProps {
 }
 
 /** Étape de l'import : une colonne étroite, un retour et un titre qui reçoit le focus. */
-export function ImportPage({ title, backLabel, onBack, children }: ImportPageProps) {
+export function LibraryPage({ title, backLabel, onBack, children }: LibraryPageProps) {
   const headingRef = useScreenEntry();
 
   return (

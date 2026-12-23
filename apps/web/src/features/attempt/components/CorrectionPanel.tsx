@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { ActionBar } from '@/components/layout/ActionBar';
 import { Button } from '@/components/ui/Button';
 import { Mascot, type MascotMood } from '@/components/ui/Mascot';
+import { playSound } from '@/lib/sounds';
 import { usePlayEffect } from '../effects/effects-context';
 import { formatNumber } from '../labels';
 
@@ -35,6 +36,9 @@ export function CorrectionPanel({ correction, nextLabel, isBusy, onNext }: Corre
   useEffect(() => {
     if (outcome === 'correct') {
       play({ kind: 'celebrate' });
+      playSound('right');
+    } else {
+      playSound(outcome === 'partially_correct' ? 'partial' : 'wrong');
     }
   }, [play, outcome]);
   const panelRef = useRef<HTMLDivElement>(null);

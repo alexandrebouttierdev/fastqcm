@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { MascotSpeech } from '@/components/ui/MascotSpeech';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 import { fitsInTiles } from '../labels';
 import { AnswerItem } from './AnswerItem';
 import { AnswerRow, AnswerTile, type AnswerState } from './AnswerOption';
@@ -77,7 +78,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
             max={questionCount}
             tone={isClassic ? 'sun' : 'mint'}
           />
-          <p className="mr-2 font-display text-[19px] font-extrabold">
+          <p className="font-display text-[19px] font-extrabold">
             <span className="sr-only">
               Question {questionNumber} sur {questionCount}
             </span>
@@ -85,6 +86,7 @@ export function QuestionView({ attempt, isBusy, onAnswer, onNext, onLeave }: Que
               {questionNumber}/{questionCount}
             </span>
           </p>
+          <SoundToggle />
         </div>
       </ScreenHeader>
 

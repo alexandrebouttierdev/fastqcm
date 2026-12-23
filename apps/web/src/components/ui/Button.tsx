@@ -3,6 +3,9 @@ import type { ButtonHTMLAttributes } from 'react';
 const tones = {
   cobalt: 'relief bg-cobalt text-white [--edge:var(--color-cobalt-edge)]',
   white: 'relief bg-white text-night [--edge:#a9b8f5]',
+  sun: 'relief bg-sun text-night [--edge:var(--color-sun-edge)]',
+  /** Sur une carte colorée, identique dans les deux thèmes. */
+  night: 'relief bg-night text-white [--edge:#6e74c9]',
   surface: 'relief border-2 border-line bg-surface text-ink [--edge:var(--line)]',
   /** Contraste avec la page dans les deux thèmes. */
   ink: 'relief bg-ink text-page [--edge:var(--muted)]',
