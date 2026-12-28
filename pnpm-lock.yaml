@@ -246,8 +246,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/json-contract
       '@fontsource-variable/gabarito':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/atkinson-hyperlegible':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1158,8 +1158,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/gabarito@5.3.1':
-    resolution: {integrity: sha512-jQLTDOGzJ/45XxKIVjtjzznNn9Q2f5X8LAYkFTrjP0jPd9BYL6RAxTkbLUCQ6r5S0z0Ebmvjqw9654qzN96EHQ==}
+  '@fontsource-variable/gabarito@6.0.0':
+    resolution: {integrity: sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA==}
 
   '@fontsource/atkinson-hyperlegible@5.3.1':
     resolution: {integrity: sha512-esxZKkqE3WrZbMCaOnuFD4wJQZAfB53M2q9KRgAKrE1lQl6ZOyLwfK7sl6Jw/ZWwRnCOF65SY4NksVCAhRXA9Q==}
@@ -4823,7 +4823,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/gabarito@5.3.1': {}
+  '@fontsource-variable/gabarito@6.0.0': {}
 
   '@fontsource/atkinson-hyperlegible@5.3.1': {}
 
