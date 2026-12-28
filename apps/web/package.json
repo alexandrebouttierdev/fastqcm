@@ -16,7 +16,7 @@
     "@fastqcm/data": "workspace:*",
     "@fastqcm/domain": "workspace:*",
     "@fastqcm/json-contract": "workspace:*",
-    "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource-variable/gabarito": "^6.0.0",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@vercel/analytics": "^2.0.1",
     "phaser": "4.3.0",
